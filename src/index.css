@@ -1,0 +1,25 @@
+@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@600&family=Nunito:wght@400;700&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --color-azul-patio: #071B63;
+  --color-verde-hoja: #078A30;
+  --color-verde-oscuro: #077026;
+  --color-amarillo-mazorca: #FCDD08;
+  --color-tinta: #171C26;
+  --color-fondo: #FFFFFF;
+
+  --font-display: "Fredoka", system-ui, sans-serif;
+  --font-sans: "Nunito", system-ui, sans-serif;
+}
+
+@layer base {
+  body {
+    @apply bg-fondo text-tinta font-sans text-[18px] leading-[1.5] antialiased;
+  }
+
+  h1,
+  h2 {
+    @apply font-display font-semibold uppercase tracking-[0.06em] text-azul-patio;
+  }
+}
