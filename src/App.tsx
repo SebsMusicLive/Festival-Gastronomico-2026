@@ -9,6 +9,7 @@ import {
   Trash2,
   ExternalLink,
   Star,
+  MapPin,
 } from 'lucide-react';
 import { FaInstagram } from 'react-icons/fa';
 import type { RestaurantParticipant, CommentItem } from './types/festival';
@@ -506,6 +507,23 @@ export default function App() {
                         {rest.restaurant_name}
                       </h3>
 
+                      {rest.maps_url && (
+                        <a
+                          href={rest.maps_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={(e) => e.stopPropagation()}
+                          className={`mt-2 inline-flex items-center gap-1.5 text-[13px] font-bold transition ${darkMode
+                              ? 'text-verde-hoja hover:text-emerald-400'
+                              : 'text-verde-hoja hover:text-verde-oscuro'
+                            }`}
+                        >
+                          <MapPin className="w-3.5 h-3.5 shrink-0" />
+                          <span>Ver ubicación en Maps</span>
+                          <ExternalLink className="w-3 h-3 shrink-0" />
+                        </a>
+                      )}
+
                       <p className={`mt-2 text-[14px] sm:text-[14.5px] leading-relaxed line-clamp-2 ${theme.muted}`}>
                         {rest.description}
                       </p>
@@ -729,6 +747,41 @@ export default function App() {
                       />
                     </div>
                   </div>
+                </div>
+              )}
+
+              {/* Ubicación en Google Maps */}
+              {activeRestaurant.maps_url && (
+                <div
+                  className={`border rounded-2xl sm:rounded-3xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-colors ${darkMode
+                      ? 'bg-gradient-to-r from-slate-800/80 to-slate-900/90 border-slate-700/80'
+                      : 'bg-gradient-to-r from-slate-50 to-white border-slate-200'
+                    }`}
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className="w-10 h-10 rounded-2xl bg-verde-hoja/15 text-verde-hoja flex items-center justify-center shrink-0">
+                      <MapPin className="w-5 h-5" />
+                    </span>
+                    <div className="min-w-0">
+                      <h3 className={`text-[16px] sm:text-[17px] font-extrabold leading-tight ${theme.title}`}>
+                        Ubicación del restaurante
+                      </h3>
+                      <p className={`text-[12.5px] sm:text-[13px] truncate ${theme.muted}`}>
+                        Cómo llegar a {activeRestaurant.restaurant_name} en Google Maps
+                      </p>
+                    </div>
+                  </div>
+
+                  <a
+                    href={activeRestaurant.maps_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-verde-hoja hover:bg-verde-oscuro text-white text-[13.5px] font-bold shadow-sm transition shrink-0"
+                  >
+                    <MapPin className="w-4 h-4 shrink-0" />
+                    <span>Abrir en Google Maps</span>
+                    <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                  </a>
                 </div>
               )}
 

@@ -19,6 +19,7 @@ export default async function handler(req: Request): Promise<Response> {
           p.description,
           p.price,
           p.image_url,
+          p.maps_url,
           p.instagram_video_url,
           COUNT(v.id)::int AS votes_count
         FROM participants p

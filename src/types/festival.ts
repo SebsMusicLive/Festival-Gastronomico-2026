@@ -6,6 +6,7 @@ export interface RestaurantParticipant {
     image_url: string;
     instagram_video_url?: string;
     votes_count?: number;
+    maps_url?: string | null;
 }
 
 export interface CommentItem {
