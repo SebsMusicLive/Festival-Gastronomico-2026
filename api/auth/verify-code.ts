@@ -9,7 +9,11 @@ export default async function handler(req: Request): Promise<Response> {
     }
 
     try {
-        const { email, fullName, code } = await req.json();
+        const { email, fullName, code } = (await req.json()) as {
+            email: string;
+            fullName: string;
+            code: string;
+        };
         const cleanEmail = email?.trim().toLowerCase();
         const cleanCode = code?.trim();
 

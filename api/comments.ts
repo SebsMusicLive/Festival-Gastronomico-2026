@@ -20,7 +20,11 @@ export default async function handler(req: Request): Promise<Response> {
         }
 
         if (req.method === 'POST') {
-            const { participantId, sessionToken, content } = await req.json();
+            const { participantId, sessionToken, content } = (await req.json()) as {
+                participantId: number;
+                sessionToken: string;
+                content: string;
+            };
             if (!participantId || !sessionToken?.trim() || !content?.trim()) {
                 return new Response(
                     JSON.stringify({ error: 'Inicia sesión y escribe un comentario válido.' }),
@@ -50,7 +54,10 @@ export default async function handler(req: Request): Promise<Response> {
         }
 
         if (req.method === 'DELETE') {
-            const { commentId, sessionToken } = await req.json();
+            const { commentId, sessionToken } = (await req.json()) as {
+                commentId: number;
+                sessionToken: string;
+            };
             if (!commentId || !sessionToken?.trim()) {
                 return new Response(
                     JSON.stringify({ error: 'Faltan datos para eliminar el comentario.' }),

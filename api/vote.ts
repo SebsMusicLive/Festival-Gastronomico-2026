@@ -5,7 +5,10 @@ const sql = neon(process.env.DATABASE_URL!);
 export default async function handler(req: Request): Promise<Response> {
     try {
         const body = await req.json();
-        const { participantId, sessionToken } = body;
+        const { participantId, sessionToken } = body as {
+            participantId: number;
+            sessionToken: string;
+        };
 
         if (!sessionToken?.trim()) {
             return new Response(

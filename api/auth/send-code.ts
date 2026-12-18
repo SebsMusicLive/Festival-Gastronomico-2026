@@ -18,7 +18,10 @@ export default async function handler(req: Request): Promise<Response> {
   }
 
   try {
-    const { fullName, email } = await req.json();
+    const { fullName, email } = (await req.json()) as {
+      fullName: string;
+      email: string;
+    };
     const cleanEmail = email?.trim().toLowerCase();
     const cleanName = fullName?.trim();
 

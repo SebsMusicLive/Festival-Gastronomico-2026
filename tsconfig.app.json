@@ -8,6 +8,7 @@
     ],
     "module": "esnext",
     "types": [
+      "node",
       "vite/client"
     ],
     "allowArbitraryExtensions": true,
@@ -27,6 +28,7 @@
   },
   "include": [
     "src",
-    "api"
+    "api",
+    "server.ts"
   ]
 }

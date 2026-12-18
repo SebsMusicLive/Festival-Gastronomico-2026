@@ -7,8 +7,10 @@ export interface RestaurantParticipant {
     instagram_video_url?: string;
     votes_count?: number;
     maps_url?: string | null;
+    maps_url_2?: string | null;
+    maps_label_1?: string | null;
+    maps_label_2?: string | null;
 }
-
 export interface CommentItem {
     id: number;
     participant_id: number;
