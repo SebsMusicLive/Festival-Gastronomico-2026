@@ -1,8 +1,18 @@
-import { useState } from 'react';
+import { useState, useEffect, useCallback, type FormEvent } from 'react';
+import {
+    Mail,
+    User,
+    KeyRound,
+    RefreshCw,
+    LogOut,
+    CheckCircle2,
+    ArrowLeft,
+    AlertCircle,
+} from 'lucide-react';
 
 export interface VerifiedUser {
-    email: string;
     full_name: string;
+    email: string;
     session_token: string;
 }
 
@@ -14,50 +24,115 @@ interface AuthBarProps {
     onNotify: (type: 'ok' | 'err', msg: string) => void;
 }
 
-export function AuthBar({ user, darkMode, onLoginSuccess, onLogout, onNotify }: AuthBarProps) {
-    const [step, setStep] = useState<'email' | 'code'>('email');
+const RESEND_COOLDOWN_SECONDS = 60;
+
+export function AuthBar({
+    user,
+    darkMode,
+    onLoginSuccess,
+    onLogout,
+    onNotify,
+}: AuthBarProps) {
+    const [step, setStep] = useState<'request' | 'verify'>('request');
     const [fullName, setFullName] = useState('');
     const [email, setEmail] = useState('');
     const [code, setCode] = useState('');
     const [loading, setLoading] = useState(false);
+    const [resending, setResending] = useState(false);
 
-    const handleSendCode = async (e: React.FormEvent) => {
-        e.preventDefault();
-        if (!fullName.trim() || !email.includes('@')) {
-            onNotify('err', 'Escribe tu nombre completo y un correo válido.');
+    const [resendCooldown, setResendCooldown] = useState(0);
+    const [resendAvailableAt, setResendAvailableAt] = useState(0);
+
+    const startResendCooldown = useCallback(
+        (seconds = RESEND_COOLDOWN_SECONDS) => {
+            setResendAvailableAt(Date.now() + seconds * 1000);
+            setResendCooldown(seconds);
+        },
+        []
+    );
+
+    useEffect(() => {
+        if (resendAvailableAt === 0) return;
+
+        const updateRemaining = () => {
+            const remaining = Math.max(
+                0,
+                Math.ceil((resendAvailableAt - Date.now()) / 1000)
+            );
+            setResendCooldown(remaining);
+            if (remaining === 0) {
+                setResendAvailableAt(0);
+            }
+        };
+
+        updateRemaining();
+        const intervalId = window.setInterval(updateRemaining, 1000);
+        return () => window.clearInterval(intervalId);
+    }, [resendAvailableAt]);
+
+    const sendOtp = async (isResend: boolean) => {
+        const cleanName = fullName.trim();
+        const cleanEmail = email.trim().toLowerCase();
+
+        if (!cleanName || !cleanEmail) {
+            onNotify('err', 'Ingresa tu nombre completo y tu correo electrónico.');
             return;
         }
 
-        setLoading(true);
+        if (isResend) {
+            if (resendCooldown > 0 || resending || loading) return;
+            setResending(true);
+        } else {
+            if (loading || resending) return;
+            setLoading(true);
+        }
+
         try {
             const res = await fetch('/api/auth/send-code', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ fullName: fullName.trim(), email: email.trim() }),
+                body: JSON.stringify({ fullName: cleanName, email: cleanEmail }),
             });
-            const data = await res.json();
-            if (!res.ok) throw new Error(data.error || 'Error enviando código');
 
-            // Si el correo ya estaba verificado, inicia sesión directo sin pedir código
-            if (data.alreadyVerified && data.user) {
-                onLoginSuccess(data.user);
-                onNotify('ok', `¡Bienvenido de nuevo, ${data.user.full_name}! Tu correo ya estaba verificado.`);
-                return;
+            const data = (await res.json().catch(() => ({}))) as { error?: string };
+            if (!res.ok) {
+                throw new Error(data.error || 'No se pudo enviar el código.');
             }
 
-            setStep('code');
-            onNotify('ok', '¡Te enviamos un código de 6 dígitos a tu correo!');
+            setCode('');
+            setStep('verify');
+            startResendCooldown();
+            onNotify(
+                'ok',
+                isResend
+                    ? '¡Nuevo código enviado! Revisa tu bandeja de entrada y también Spam.'
+                    : 'Te enviamos un código de 6 dígitos. Revisa tu bandeja y Spam.'
+            );
         } catch (err: unknown) {
-            onNotify('err', err instanceof Error ? err.message : 'Error al enviar código');
+            onNotify(
+                'err',
+                err instanceof Error
+                    ? err.message
+                    : 'Ocurrió un error al enviar el correo.'
+            );
         } finally {
-            setLoading(false);
+            if (isResend) setResending(false);
+            else setLoading(false);
         }
     };
 
-    const handleVerifyCode = async (e: React.FormEvent) => {
+    const handleRequestSubmit = (e: FormEvent) => {
         e.preventDefault();
-        if (code.trim().length < 6) {
-            onNotify('err', 'Ingresa los 6 dígitos que llegaron a tu correo.');
+        void sendOtp(false);
+    };
+
+    const handleVerifySubmit = async (e: FormEvent) => {
+        e.preventDefault();
+        if (loading || resending) return;
+
+        const cleanCode = code.trim();
+        if (cleanCode.length !== 6) {
+            onNotify('err', 'Escribe el código numérico de 6 dígitos.');
             return;
         }
 
@@ -67,174 +142,267 @@ export function AuthBar({ user, darkMode, onLoginSuccess, onLogout, onNotify }: 
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
+                    email: email.trim().toLowerCase(),
                     fullName: fullName.trim(),
-                    email: email.trim(),
-                    code: code.trim(),
+                    code: cleanCode,
                 }),
             });
-            const data = await res.json();
-            if (!res.ok) throw new Error(data.error || 'Código incorrecto');
 
-            onLoginSuccess(data.user);
-            setStep('email');
+            const data = (await res.json().catch(() => ({}))) as {
+                error?: string;
+                user?: Partial<VerifiedUser>;
+                full_name?: string;
+                fullName?: string;
+                email?: string;
+                session_token?: string;
+                sessionToken?: string;
+            };
+
+            if (!res.ok) {
+                throw new Error(data.error || 'Código inválido o expirado.');
+            }
+
+            const verifiedUser: VerifiedUser = {
+                full_name:
+                    data.user?.full_name ||
+                    data.full_name ||
+                    data.fullName ||
+                    fullName.trim(),
+                email: data.user?.email || data.email || email.trim().toLowerCase(),
+                session_token:
+                    data.user?.session_token ||
+                    data.session_token ||
+                    data.sessionToken ||
+                    '',
+            };
+
+            if (!verifiedUser.session_token) {
+                throw new Error('La respuesta del servidor no incluyó la sesión.');
+            }
+
             setCode('');
-            onNotify('ok', `¡Bienvenido, ${data.user.full_name}! Ya puedes votar y comentar.`);
+            setStep('request');
+            setResendAvailableAt(0);
+            setResendCooldown(0);
+            onLoginSuccess(verifiedUser);
+            onNotify('ok', `¡Bienvenido, ${verifiedUser.full_name}! Ya puedes votar.`);
         } catch (err: unknown) {
-            onNotify('err', err instanceof Error ? err.message : 'Código inválido');
+            onNotify(
+                'err',
+                err instanceof Error ? err.message : 'No se pudo verificar el código.'
+            );
         } finally {
             setLoading(false);
         }
     };
 
-    // Clases dinámicas según el modo claro / oscuro
-    const cardClasses = darkMode
-        ? 'bg-slate-900/75 border-slate-700/80 shadow-xl shadow-black/30 backdrop-blur-xl'
-        : 'bg-white/90 border-slate-200 shadow-lg shadow-slate-200/60 backdrop-blur-xl';
+    const handleChangeEmail = () => {
+        setStep('request');
+        setCode('');
+        setResendAvailableAt(0);
+        setResendCooldown(0);
+    };
 
-    const inputClasses = darkMode
+    const surfaceClass = darkMode
+        ? 'bg-slate-900/85 border-white/10 text-slate-100 backdrop-blur-xl'
+        : 'bg-white border-slate-200/80 text-slate-900 shadow-sm';
+
+    const inputClass = darkMode
         ? 'bg-slate-950/70 border-slate-700 text-slate-100 placeholder:text-slate-400 focus:border-amarillo-mazorca'
-        : 'bg-slate-50 border-slate-200 text-slate-900 placeholder:text-slate-500 focus:border-azul-patio';
+        : 'bg-slate-50 border-slate-200 text-slate-900 placeholder:text-slate-400 focus:border-azul-patio';
 
-    const secondaryBtnClasses = darkMode
-        ? 'border-slate-600 text-slate-200 hover:border-amarillo-mazorca hover:text-amarillo-mazorca'
-        : 'border-azul-patio/30 text-azul-patio hover:border-azul-patio';
+    const mutedClass = darkMode ? 'text-slate-400' : 'text-slate-600';
 
-    // Estado 1: Usuario ya autenticado
     if (user) {
         return (
             <div
-                className={`mt-7 w-full max-w-2xl border rounded-3xl px-6 py-4 flex flex-wrap items-center justify-between gap-4 transition-colors duration-300 ${darkMode
-                        ? 'bg-slate-900/80 border-verde-hoja/50 shadow-xl shadow-black/30 backdrop-blur-xl'
-                        : 'bg-white border-verde-hoja/60 shadow-md'
-                    }`}
+                className={`w-full max-w-2xl mt-5 sm:mt-6 rounded-2xl sm:rounded-3xl border px-4 py-3.5 sm:px-5 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-left ${surfaceClass}`}
             >
-                <div className="text-left">
+                <div className="flex items-center gap-3 min-w-0">
                     <span
-                        className={`inline-block text-[11px] font-bold px-3 py-0.5 rounded-full uppercase tracking-wider ${darkMode
-                                ? 'bg-verde-hoja/20 text-emerald-300'
-                                : 'bg-verde-hoja/15 text-verde-oscuro'
+                        className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${darkMode
+                                ? 'bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-400/25'
+                                : 'bg-verde-hoja/15 text-verde-hoja'
                             }`}
                     >
-                        Votante Verificado ✓
+                        <CheckCircle2 className="w-5 h-5" />
                     </span>
-                    <p className={`text-[18px] font-extrabold mt-1 ${darkMode ? 'text-white' : 'text-azul-patio'}`}>
-                        {user.full_name}
-                    </p>
-                    <p className={`text-[13.5px] ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>
-                        {user.email}
-                    </p>
+                    <div className="min-w-0">
+                        <p className="text-[14px] sm:text-[15px] font-extrabold truncate">
+                            {user.full_name}
+                        </p>
+                        <p className={`text-[12.5px] truncate ${mutedClass}`}>
+                            {user.email}
+                        </p>
+                    </div>
                 </div>
 
                 <button
+                    type="button"
                     onClick={onLogout}
-                    className={`px-5 py-2 rounded-full border-2 font-bold text-[13.5px] cursor-pointer transition ${secondaryBtnClasses}`}
+                    className={`w-full sm:w-auto min-h-[42px] inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full border text-[13px] font-bold transition cursor-pointer shrink-0 touch-manipulation active:scale-[0.98] ${darkMode
+                            ? 'border-white/15 text-slate-200 hover:border-red-400 hover:text-red-400'
+                            : 'border-slate-200 text-slate-700 hover:border-red-500 hover:text-red-600'
+                        }`}
                 >
-                    Cerrar sesión
+                    <LogOut className="w-4 h-4 shrink-0" />
+                    <span>Cerrar sesión</span>
                 </button>
             </div>
         );
     }
 
-    // Estado 2: Formulario de verificación (Paso 1 y Paso 2 mejorados)
     return (
         <div
-            className={`mt-7 w-full max-w-3xl border rounded-3xl p-5 sm:p-6 text-left transition-colors duration-300 ${cardClasses}`}
+            className={`w-full max-w-2xl mt-5 sm:mt-6 rounded-2xl sm:rounded-3xl border p-4 sm:p-5 text-left ${surfaceClass}`}
         >
-            {/* Encabezado */}
-            <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-                <div className="flex items-center gap-2.5 min-w-0">
-                    <span
-                        className={`w-2.5 h-2.5 rounded-full shrink-0 ${step === 'code' ? 'bg-verde-hoja animate-pulse' : 'bg-amarillo-mazorca'
-                            }`}
-                    />
+            {step === 'request' ? (
+                <form onSubmit={handleRequestSubmit} className="space-y-3">
                     <p
-                        className={`text-[13.5px] sm:text-[14px] font-bold leading-snug ${darkMode ? 'text-slate-200' : 'text-azul-patio'
+                        className={`text-[13px] sm:text-[13.5px] font-bold text-center sm:text-left ${darkMode ? 'text-amarillo-mazorca' : 'text-azul-patio'
                             }`}
                     >
-                        {step === 'email' ? (
-                            'Paso 1: Verifica tu correo para habilitar tu voto'
-                        ) : (
-                            <>
-                                Paso 2: Ingresa el código enviado a{' '}
-                                <span
-                                    className={`font-extrabold underline decoration-amarillo-mazorca decoration-2 underline-offset-2 lowercase ${darkMode ? 'text-white' : 'text-azul-patio'
-                                        }`}
-                                >
-                                    {email}
-                                </span>
-                            </>
-                        )}
+                        Verifica tu correo para votar y comentar
                     </p>
-                </div>
 
-                {step === 'code' && (
-                    <button
-                        type="button"
-                        onClick={() => setStep('email')}
-                        className={`text-[12.5px] font-bold underline underline-offset-2 cursor-pointer transition shrink-0 ${darkMode
-                                ? 'text-slate-400 hover:text-amarillo-mazorca'
-                                : 'text-slate-500 hover:text-azul-patio'
-                            }`}
-                    >
-                        Cambiar correo
-                    </button>
-                )}
-            </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
+                        <div className="relative">
+                            <User
+                                className={`w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none ${mutedClass}`}
+                            />
+                            <input
+                                type="text"
+                                required
+                                autoComplete="name"
+                                placeholder="Tu nombre completo"
+                                value={fullName}
+                                onChange={(e) => setFullName(e.target.value)}
+                                className={`w-full min-h-[44px] pl-10 pr-4 py-2.5 rounded-full border-2 focus:outline-none text-base sm:text-[14.5px] transition ${inputClass}`}
+                            />
+                        </div>
 
-            {step === 'email' ? (
-                <form onSubmit={handleSendCode} className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                    <input
-                        type="text"
-                        placeholder="Tu nombre completo"
-                        value={fullName}
-                        onChange={(e) => setFullName(e.target.value)}
-                        className={`w-full px-5 py-3 rounded-full border-2 focus:outline-none text-[15px] transition ${inputClasses}`}
-                    />
-                    <input
-                        type="email"
-                        placeholder="Tu correo electrónico"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        className={`w-full px-5 py-3 rounded-full border-2 focus:outline-none text-[15px] transition ${inputClasses}`}
-                    />
+                        <div className="relative">
+                            <Mail
+                                className={`w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none ${mutedClass}`}
+                            />
+                            <input
+                                type="email"
+                                required
+                                autoComplete="email"
+                                inputMode="email"
+                                placeholder="tucorreo@ejemplo.com"
+                                value={email}
+                                onChange={(e) => setEmail(e.target.value)}
+                                className={`w-full min-h-[44px] pl-10 pr-4 py-2.5 rounded-full border-2 focus:outline-none text-base sm:text-[14.5px] transition ${inputClass}`}
+                            />
+                        </div>
+                    </div>
+
                     <button
                         type="submit"
                         disabled={loading}
-                        className="w-full py-3 px-6 rounded-full bg-verde-hoja hover:bg-verde-oscuro disabled:opacity-50 text-white font-bold text-[15px] shadow-md shadow-verde-hoja/20 cursor-pointer transition"
+                        className="w-full min-h-[44px] px-6 py-2.5 rounded-full bg-verde-hoja hover:bg-verde-oscuro disabled:opacity-55 text-white font-bold text-[14.5px] shadow-sm transition cursor-pointer touch-manipulation active:scale-[0.98]"
                     >
-                        {loading ? 'Enviando...' : 'Enviar código'}
+                        {loading ? 'Enviando código...' : 'Enviar código de verificación'}
                     </button>
                 </form>
             ) : (
-                <div className="space-y-3">
-                    <form onSubmit={handleVerifyCode} className="flex flex-col sm:flex-row gap-3">
-                        <input
-                            type="text"
-                            inputMode="numeric"
-                            maxLength={6}
-                            placeholder="Ej: 123456"
-                            value={code}
-                            onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
-                            className={`flex-1 px-5 py-3 rounded-full border-2 text-center font-extrabold text-[19px] focus:outline-none transition placeholder:font-normal placeholder:text-[15px] placeholder:tracking-normal ${code ? 'tracking-[0.35em]' : ''
-                                } ${inputClasses}`}
-                        />
+                <form onSubmit={handleVerifySubmit} className="space-y-3.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="min-w-0">
+                            <p
+                                className={`text-[13.5px] sm:text-[14px] font-extrabold ${darkMode ? 'text-white' : 'text-azul-patio'
+                                    }`}
+                            >
+                                Ingresa el código de 6 dígitos
+                            </p>
+                            <p className={`text-[12.5px] break-all ${mutedClass}`}>
+                                Enviado a <strong>{email.trim().toLowerCase()}</strong>
+                            </p>
+                        </div>
+
+                        <button
+                            type="button"
+                            onClick={handleChangeEmail}
+                            disabled={loading || resending}
+                            className={`min-h-[34px] inline-flex items-center gap-1 text-[12.5px] font-bold underline underline-offset-4 cursor-pointer touch-manipulation disabled:opacity-50 ${darkMode
+                                    ? 'text-slate-300 hover:text-amarillo-mazorca'
+                                    : 'text-azul-patio hover:text-verde-hoja'
+                                }`}
+                        >
+                            <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
+                            <span>Cambiar correo</span>
+                        </button>
+                    </div>
+
+                    <div className="flex flex-col sm:flex-row gap-2.5">
+                        <div className="relative flex-1">
+                            <KeyRound
+                                className={`w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none ${mutedClass}`}
+                            />
+                            <input
+                                type="text"
+                                required
+                                inputMode="numeric"
+                                autoComplete="one-time-code"
+                                pattern="[0-9]{6}"
+                                maxLength={6}
+                                placeholder="000000"
+                                value={code}
+                                onChange={(e) =>
+                                    setCode(e.target.value.replace(/\D/g, '').slice(0, 6))
+                                }
+                                className={`w-full min-h-[46px] pl-11 pr-4 py-2.5 rounded-full border-2 focus:outline-none text-base sm:text-[16px] font-extrabold tracking-[0.25em] text-center tabular-nums transition ${inputClass}`}
+                            />
+                        </div>
+
                         <button
                             type="submit"
-                            disabled={loading || code.length < 6}
-                            className="sm:w-auto w-full py-3 px-8 rounded-full bg-verde-hoja hover:bg-verde-oscuro disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold text-[15px] shadow-md shadow-verde-hoja/20 cursor-pointer transition shrink-0"
+                            disabled={loading || code.length !== 6}
+                            className="w-full sm:w-auto min-h-[46px] px-7 py-2.5 rounded-full bg-azul-patio hover:opacity-90 disabled:opacity-50 text-white font-bold text-[14.5px] transition cursor-pointer shrink-0 touch-manipulation active:scale-[0.98]"
                         >
-                            {loading ? 'Verificando...' : 'Confirmar código'}
+                            {loading ? 'Verificando...' : 'Verificar'}
                         </button>
-                    </form>
+                    </div>
 
-                    <p className={`text-[12.5px] ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>
-                        Si no lo ves en tu bandeja principal, revisa la carpeta de{' '}
-                        <strong className={darkMode ? 'text-slate-300' : 'text-slate-700'}>
-                            Spam o Promociones
-                        </strong>
-                        .
-                    </p>
-                </div>
+                    {/* Bloque de reenvío con cooldown */}
+                    <div
+                        className={`pt-3 border-t flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 ${darkMode ? 'border-white/10' : 'border-slate-200'
+                            }`}
+                    >
+                        <div
+                            className={`flex items-start gap-2 text-[12px] sm:text-[12.5px] leading-snug ${mutedClass}`}
+                        >
+                            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 opacity-80" />
+                            <span>
+                                ¿No te llegó el correo? Revisa{' '}
+                                <strong>Spam / Correo no deseado</strong> o solicita uno nuevo.
+                            </span>
+                        </div>
+
+                        <button
+                            type="button"
+                            onClick={() => void sendOtp(true)}
+                            disabled={resendCooldown > 0 || resending || loading}
+                            className={`w-full sm:w-auto min-h-[40px] inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full text-[12.5px] sm:text-[13px] font-bold transition cursor-pointer shrink-0 touch-manipulation active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 ${darkMode
+                                    ? 'bg-white/10 text-amarillo-mazorca hover:bg-white/15 ring-1 ring-white/10'
+                                    : 'bg-slate-100 text-azul-patio hover:bg-slate-200'
+                                }`}
+                        >
+                            <RefreshCw
+                                className={`w-3.5 h-3.5 shrink-0 ${resending ? 'animate-spin' : ''
+                                    }`}
+                            />
+                            <span>
+                                {resending
+                                    ? 'Reenviando...'
+                                    : resendCooldown > 0
+                                        ? `Reenviar en ${resendCooldown}s`
+                                        : 'Volver a enviar'}
+                            </span>
+                        </button>
+                    </div>
+                </form>
             )}
         </div>
     );

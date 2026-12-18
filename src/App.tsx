@@ -18,6 +18,8 @@ import {
   ExternalLink,
   Star,
   MapPin,
+  MessageSquare,
+  Mail,
 } from 'lucide-react';
 import { FaInstagram } from 'react-icons/fa';
 import type { RestaurantParticipant, CommentItem } from './types/festival';
@@ -43,8 +45,8 @@ const THEME: Record<'dark' | 'light', ThemePalette> = {
   dark: {
     page: 'bg-slate-950 text-slate-100',
     surface:
-      'bg-slate-900/85 border-slate-700/80 text-slate-100 backdrop-blur-xl',
-    surfaceSubtle: 'bg-slate-800/60 border-slate-700/80',
+      'bg-slate-900/85 border-white/10 text-slate-100 backdrop-blur-xl',
+    surfaceSubtle: 'bg-white/[0.04] border-white/10',
     title: 'text-white',
     muted: 'text-slate-400',
     input:
@@ -172,8 +174,8 @@ const RestaurantCard = memo(function RestaurantCard({
   return (
     <article
       className={`rounded-2xl sm:rounded-3xl overflow-hidden border h-full flex flex-col justify-between group transition-shadow duration-200 md:transition-all md:duration-300 md:hover:-translate-y-1 md:hover:shadow-xl ${isMyChoice
-        ? 'border-verde-hoja ring-2 ring-verde-hoja/30'
-        : theme.surface
+          ? 'border-verde-hoja ring-2 ring-verde-hoja/30'
+          : theme.surface
         } ${darkMode && isMyChoice ? 'bg-slate-900/90' : !darkMode && isMyChoice ? 'bg-white' : ''}`}
     >
       <div>
@@ -213,7 +215,7 @@ const RestaurantCard = memo(function RestaurantCard({
             </span>
           )}
 
-          <span className="absolute bottom-3 right-3 z-20 bg-amarillo-mazorca text-azul-patio text-[13px] sm:text-[14px] font-extrabold px-3.5 py-1 rounded-full shadow-md">
+          <span className="absolute bottom-3 right-3 z-20 bg-amarillo-mazorca text-azul-patio text-[13px] sm:text-[14px] font-extrabold tabular-nums px-3.5 py-1 rounded-full shadow-md">
             {rest.price}
           </span>
         </div>
@@ -222,8 +224,8 @@ const RestaurantCard = memo(function RestaurantCard({
           <h3
             onClick={() => onOpenDetail(rest.id)}
             className={`text-[19px] sm:text-[22px] leading-snug font-extrabold transition-colors cursor-pointer break-words ${darkMode
-              ? 'text-white md:group-hover:text-amarillo-mazorca'
-              : 'text-azul-patio md:group-hover:text-verde-hoja'
+                ? 'text-white md:group-hover:text-amarillo-mazorca'
+                : 'text-azul-patio md:group-hover:text-verde-hoja'
               }`}
           >
             {rest.restaurant_name}
@@ -236,8 +238,8 @@ const RestaurantCard = memo(function RestaurantCard({
               rel="noopener noreferrer"
               onClick={(e) => e.stopPropagation()}
               className={`mt-2 min-h-[36px] inline-flex items-center gap-1.5 text-[13px] font-bold transition-colors touch-manipulation ${darkMode
-                ? 'text-verde-hoja hover:text-emerald-400'
-                : 'text-verde-hoja hover:text-verde-oscuro'
+                  ? 'text-emerald-400 hover:text-emerald-300'
+                  : 'text-verde-hoja hover:text-verde-oscuro'
                 }`}
             >
               <MapPin className="w-3.5 h-3.5 shrink-0" />
@@ -254,8 +256,8 @@ const RestaurantCard = memo(function RestaurantCard({
                   rel="noopener noreferrer"
                   onClick={(e) => e.stopPropagation()}
                   className={`min-h-[36px] inline-flex items-center gap-1 px-3 py-1.5 rounded-full border text-[12px] font-bold transition-colors touch-manipulation active:scale-[0.98] ${darkMode
-                    ? 'bg-slate-800/80 border-slate-700 text-verde-hoja hover:border-verde-hoja hover:text-emerald-400'
-                    : 'bg-slate-50 border-slate-200 text-verde-hoja hover:border-verde-hoja hover:text-verde-oscuro'
+                      ? 'bg-white/[0.04] border-white/10 text-emerald-400 hover:border-emerald-400/50 hover:text-emerald-300'
+                      : 'bg-slate-50 border-slate-200 text-verde-hoja hover:border-verde-hoja hover:text-verde-oscuro'
                     }`}
                 >
                   <MapPin className="w-3 h-3 shrink-0" />
@@ -276,8 +278,8 @@ const RestaurantCard = memo(function RestaurantCard({
             type="button"
             onClick={() => onOpenDetail(rest.id)}
             className={`mt-2.5 min-h-[36px] inline-flex items-center text-[13.5px] font-bold underline underline-offset-4 cursor-pointer transition-colors touch-manipulation ${darkMode
-              ? 'text-amarillo-mazorca hover:text-yellow-300'
-              : 'text-azul-patio hover:text-verde-hoja'
+                ? 'text-amarillo-mazorca hover:text-yellow-300'
+                : 'text-azul-patio hover:text-verde-hoja'
               }`}
           >
             Ver video, detalles y comentarios →
@@ -308,10 +310,10 @@ const RestaurantCard = memo(function RestaurantCard({
             onClick={() => onRequestVote(rest)}
             disabled={alreadyVotedOther || busyAction}
             className={`w-full min-h-[44px] py-2.5 px-5 rounded-full font-bold text-[14px] sm:text-[15px] transition touch-manipulation active:scale-[0.98] ${alreadyVotedOther
-              ? darkMode
-                ? 'bg-slate-800 text-slate-500 cursor-not-allowed active:scale-100'
-                : 'bg-slate-100 text-slate-400 cursor-not-allowed active:scale-100'
-              : 'bg-verde-hoja hover:bg-verde-oscuro text-white shadow-sm cursor-pointer disabled:opacity-60'
+                ? darkMode
+                  ? 'bg-slate-800 text-slate-500 cursor-not-allowed active:scale-100'
+                  : 'bg-slate-100 text-slate-400 cursor-not-allowed active:scale-100'
+                : 'bg-verde-hoja hover:bg-verde-oscuro text-white shadow-sm cursor-pointer disabled:opacity-60'
               }`}
           >
             {!hasUser
@@ -336,12 +338,10 @@ export default function App() {
   const [darkMode, setDarkMode] = useState<boolean>(getInitialDarkMode);
   const [user, setUser] = useState<VerifiedUser | null>(getInitialUser);
 
-  // Un solo voto activo por usuario en todo el festival
   const [votedParticipantId, setVotedParticipantId] = useState<number | null>(
     null
   );
 
-  // Guardamos solo el ID para que activeRestaurant siempre refleje restaurants
   const [activeRestaurantId, setActiveRestaurantId] = useState<number | null>(
     null
   );
@@ -359,6 +359,7 @@ export default function App() {
   );
 
   const toastTimerRef = useRef<number | null>(null);
+  const scrollTimerRef = useRef<number | null>(null);
   const commentsAbortRef = useRef<AbortController | null>(null);
   const festivalAbortRef = useRef<AbortController | null>(null);
 
@@ -374,6 +375,9 @@ export default function App() {
     return () => {
       if (toastTimerRef.current !== null) {
         window.clearTimeout(toastTimerRef.current);
+      }
+      if (scrollTimerRef.current !== null) {
+        window.clearTimeout(scrollTimerRef.current);
       }
       commentsAbortRef.current?.abort();
       festivalAbortRef.current?.abort();
@@ -452,6 +456,17 @@ export default function App() {
     setNewComment('');
   }, []);
 
+  const handleGoToVerify = useCallback(() => {
+    closeRestaurantDetail();
+    if (scrollTimerRef.current !== null) {
+      window.clearTimeout(scrollTimerRef.current);
+    }
+    scrollTimerRef.current = window.setTimeout(() => {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      scrollTimerRef.current = null;
+    }, 80);
+  }, [closeRestaurantDetail]);
+
   const openRestaurantDetail = useCallback(
     async (restaurantId: number) => {
       commentsAbortRef.current?.abort();
@@ -485,7 +500,6 @@ export default function App() {
     [showToast]
   );
 
-  // Bloqueo de scroll del fondo mientras el modal de detalle esté abierto
   useEffect(() => {
     if (activeRestaurantId === null) return;
     const prevOverflow = document.body.style.overflow;
@@ -495,7 +509,6 @@ export default function App() {
     };
   }, [activeRestaurantId]);
 
-  // Cierre con Escape solo si no hay un modal de confirmación encima
   useEffect(() => {
     if (
       activeRestaurantId === null ||
@@ -520,12 +533,12 @@ export default function App() {
           'err',
           'Verifica tu correo con el código de 6 dígitos arriba antes de votar.'
         );
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        handleGoToVerify();
         return;
       }
       setVoteAction({ type: 'vote', restaurant });
     },
-    [user, showToast]
+    [user, showToast, handleGoToVerify]
   );
 
   const requestRemoveVote = useCallback((restaurant: RestaurantParticipant) => {
@@ -726,7 +739,7 @@ export default function App() {
     <div
       className={`min-h-dvh relative overflow-x-clip flex flex-col transition-colors duration-300 ${theme.page}`}
     >
-      {/* Acentos ambientales absolutos (evitan repintados al hacer scroll en móvil) */}
+      {/* Acentos ambientales absolutos */}
       <div
         aria-hidden="true"
         className={`pointer-events-none absolute -left-32 top-16 w-64 h-64 sm:w-72 sm:h-72 rounded-full blur-3xl ${darkMode ? 'bg-azul-patio/35' : 'bg-amarillo-mazorca/25'
@@ -744,8 +757,8 @@ export default function App() {
           type="button"
           onClick={() => setDarkMode((prev) => !prev)}
           className={`min-h-[40px] inline-flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-full border text-[13px] font-bold shadow-sm transition cursor-pointer touch-manipulation active:scale-[0.98] ${darkMode
-            ? 'bg-slate-900/90 border-slate-700 text-amarillo-mazorca hover:bg-slate-800 backdrop-blur-md'
-            : 'bg-white border-slate-200 text-azul-patio hover:bg-slate-100'
+              ? 'bg-slate-900/90 border-white/10 text-amarillo-mazorca hover:bg-slate-800 backdrop-blur-md'
+              : 'bg-white border-slate-200 text-azul-patio hover:bg-slate-100'
             }`}
           aria-label={darkMode ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
         >
@@ -779,8 +792,8 @@ export default function App() {
       <header className="max-w-6xl mx-auto w-full px-3 sm:px-4 pt-1 pb-6 sm:pb-8 flex flex-col items-center text-center relative z-10">
         <div
           className={`px-3.5 sm:px-5 py-2 sm:py-3 rounded-2xl transition ${darkMode
-            ? 'bg-white/95 ring-1 ring-white/20 shadow-2xl shadow-black/40'
-            : ''
+              ? 'bg-white/95 ring-1 ring-white/20 shadow-2xl shadow-black/40'
+              : ''
             }`}
         >
           <img
@@ -799,8 +812,8 @@ export default function App() {
 
         <h1
           className={`text-[28px] sm:text-[42px] md:text-[56px] font-extrabold tracking-tight leading-[1.1] mt-3 sm:mt-4 ${darkMode
-            ? 'bg-gradient-to-r from-white via-slate-100 to-amarillo-mazorca bg-clip-text text-transparent'
-            : 'text-azul-patio'
+              ? 'bg-gradient-to-r from-white via-slate-100 to-amarillo-mazorca bg-clip-text text-transparent'
+              : 'text-azul-patio'
             }`}
         >
           Restaurantes Inscritos
@@ -850,8 +863,8 @@ export default function App() {
                 onClick={() => setSearchQuery('')}
                 aria-label="Limpiar búsqueda"
                 className={`absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full flex items-center justify-center cursor-pointer transition touch-manipulation ${darkMode
-                  ? 'text-slate-300 hover:bg-slate-800'
-                  : 'text-slate-500 hover:bg-slate-100'
+                    ? 'text-slate-300 hover:bg-slate-800'
+                    : 'text-slate-500 hover:bg-slate-100'
                   }`}
               >
                 <X className="w-4 h-4" />
@@ -875,8 +888,8 @@ export default function App() {
                 setSortOrder((prev) => (prev === 'asc' ? 'desc' : 'asc'))
               }
               className={`min-h-[44px] px-4 sm:px-5 py-2.5 rounded-full border-2 font-bold text-[13.5px] sm:text-[14px] transition cursor-pointer flex items-center justify-center gap-2 shrink-0 touch-manipulation active:scale-[0.98] ${darkMode
-                ? 'bg-slate-800 border-slate-700 text-white hover:border-amarillo-mazorca'
-                : 'bg-white border-slate-200 text-azul-patio hover:border-azul-patio'
+                  ? 'bg-slate-800 border-slate-700 text-white hover:border-amarillo-mazorca'
+                  : 'bg-white border-slate-200 text-azul-patio hover:border-azul-patio'
                 }`}
             >
               <span>Ordenar:</span>
@@ -896,8 +909,8 @@ export default function App() {
               <div
                 key={n}
                 className={`rounded-2xl sm:rounded-3xl overflow-hidden border animate-pulse ${darkMode
-                  ? 'bg-slate-900 border-slate-800'
-                  : 'bg-white border-slate-200'
+                    ? 'bg-slate-900 border-white/10'
+                    : 'bg-white border-slate-200'
                   }`}
               >
                 <div
@@ -981,55 +994,63 @@ export default function App() {
       {/* MODAL DETALLE COMPLETO (BOTTOM SHEET EN CELULAR) */}
       {activeRestaurant && (
         <div
-          className="fixed inset-0 z-40 bg-slate-950/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="fixed inset-0 z-40 bg-slate-950/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
           onClick={closeRestaurantDetail}
         >
           <div
             role="dialog"
             aria-modal="true"
             aria-labelledby="restaurant-modal-title"
-            className={`w-full sm:max-w-4xl rounded-t-3xl sm:rounded-3xl overflow-hidden shadow-2xl border-t border-x sm:border max-h-[92dvh] flex flex-col pb-[env(safe-area-inset-bottom)] ${darkMode
-              ? 'bg-slate-900 border-slate-700 text-slate-100'
-              : 'bg-white border-slate-200 text-slate-900'
+            className={`w-full sm:max-w-4xl rounded-t-[28px] sm:rounded-3xl overflow-hidden shadow-2xl border-t border-x sm:border max-h-[92dvh] flex flex-col pb-[env(safe-area-inset-bottom)] ${darkMode
+                ? 'bg-slate-900 border-white/10 text-slate-100'
+                : 'bg-white border-slate-200 text-slate-900'
               }`}
             onClick={(e) => e.stopPropagation()}
           >
             {/* Indicador visual de sheet en móvil */}
             <div
               aria-hidden="true"
-              className="sm:hidden flex justify-center pt-2.5 pb-1 shrink-0"
+              className={`sm:hidden flex justify-center pt-2.5 pb-1 shrink-0 ${darkMode ? 'bg-slate-900/95' : 'bg-white/95'
+                }`}
             >
               <span
-                className={`w-10 h-1 rounded-full ${darkMode ? 'bg-slate-700' : 'bg-slate-300'
+                className={`w-10 h-1 rounded-full ${darkMode ? 'bg-white/20' : 'bg-slate-300'
                   }`}
               />
             </div>
 
-            {/* Cabecera compacta fija */}
+            {/* Cabecera compacta en dos niveles */}
             <div
-              className={`px-4 py-2.5 sm:px-5 sm:py-4 border-b flex items-center justify-between gap-2.5 sm:gap-3 shrink-0 ${darkMode
-                ? 'bg-slate-900 border-slate-800'
-                : 'bg-white border-slate-200'
+              className={`px-4 py-3 sm:px-6 sm:py-4 border-b flex items-start justify-between gap-3 shrink-0 backdrop-blur-md ${darkMode
+                  ? 'bg-slate-900/95 border-white/10'
+                  : 'bg-white/95 border-slate-200'
                 }`}
             >
-              <div className="flex flex-wrap items-center gap-2 min-w-0">
+              <div className="min-w-0 flex-1">
                 <h2
                   id="restaurant-modal-title"
-                  className={`text-[18px] sm:text-[24px] leading-tight font-extrabold line-clamp-2 break-words ${theme.title}`}
+                  className={`text-[19px] sm:text-[24px] leading-tight font-extrabold tracking-tight line-clamp-2 break-words ${theme.title}`}
                 >
                   {activeRestaurant.restaurant_name}
                 </h2>
-                <span className="shrink-0 bg-amarillo-mazorca text-azul-patio font-extrabold px-2.5 sm:px-3.5 py-0.5 sm:py-1 rounded-full text-[12px] sm:text-[14px]">
-                  {activeRestaurant.price}
-                </span>
+                <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center bg-amarillo-mazorca text-azul-patio font-extrabold tabular-nums px-2.5 py-0.5 rounded-full text-[12px] sm:text-[13px] shadow-sm">
+                    {activeRestaurant.price}
+                  </span>
+                  <span
+                    className={`text-[11.5px] sm:text-[12px] font-semibold ${theme.muted}`}
+                  >
+                    Combo oficial del festival
+                  </span>
+                </div>
               </div>
 
               <button
                 type="button"
                 onClick={closeRestaurantDetail}
                 className={`shrink-0 w-10 h-10 rounded-full flex items-center justify-center cursor-pointer transition touch-manipulation active:scale-95 ${darkMode
-                  ? 'bg-slate-800 text-slate-200 hover:bg-amarillo-mazorca hover:text-azul-patio'
-                  : 'bg-slate-100 text-azul-patio hover:bg-amarillo-mazorca'
+                    ? 'bg-white/10 text-slate-200 ring-1 ring-white/10 hover:bg-amarillo-mazorca hover:text-azul-patio'
+                    : 'bg-slate-100 text-azul-patio hover:bg-amarillo-mazorca'
                   }`}
                 aria-label="Cerrar ventana"
               >
@@ -1038,9 +1059,9 @@ export default function App() {
             </div>
 
             {/* Contenido con scroll independiente */}
-            <div className="overflow-y-auto overscroll-contain px-3.5 py-4 sm:p-7 space-y-5 sm:space-y-6">
+            <div className="overflow-y-auto overscroll-contain px-4 pt-4 pb-8 sm:p-7 space-y-5 sm:space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-6 items-start">
-                <div className="md:col-span-5 relative aspect-[4/3] w-full bg-slate-900/15 rounded-2xl overflow-hidden flex items-center justify-center">
+                <div className="md:col-span-5 relative aspect-[4/3] w-full bg-slate-900/15 rounded-2xl overflow-hidden flex items-center justify-center ring-1 ring-white/10">
                   <img
                     src={activeRestaurant.image_url}
                     alt=""
@@ -1058,7 +1079,10 @@ export default function App() {
 
                 <div className="md:col-span-7 flex flex-col justify-between gap-4 sm:gap-5">
                   <div>
-                    <span className="inline-block text-[11px] font-bold uppercase tracking-[0.06em] text-verde-hoja mb-1">
+                    <span
+                      className={`inline-block text-[11px] font-bold uppercase tracking-[0.06em] mb-1.5 ${darkMode ? 'text-emerald-400' : 'text-verde-hoja'
+                        }`}
+                    >
                       Descripción del combo
                     </span>
                     <p
@@ -1069,18 +1093,21 @@ export default function App() {
                   </div>
 
                   <div
-                    className={`p-3.5 sm:p-4 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${theme.surfaceSubtle}`}
+                    className={`p-4 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${theme.surfaceSubtle}`}
                   >
                     <div>
                       <span
-                        className={`text-[11px] font-bold uppercase block ${theme.muted}`}
+                        className={`text-[11px] font-bold uppercase tracking-[0.05em] block ${theme.muted}`}
                       >
                         Votación del festival
                       </span>
                       <span
-                        className={`text-[18px] sm:text-[20px] font-extrabold ${theme.title}`}
+                        className={`text-[18px] sm:text-[20px] font-extrabold tabular-nums ${theme.title}`}
                       >
-                        {activeRestaurant.votes_count ?? 0} votos registrados
+                        {activeRestaurant.votes_count ?? 0}{' '}
+                        {(activeRestaurant.votes_count ?? 0) === 1
+                          ? 'voto registrado'
+                          : 'votos registrados'}
                       </span>
                     </div>
 
@@ -1099,7 +1126,7 @@ export default function App() {
                         type="button"
                         onClick={() => requestVote(activeRestaurant)}
                         disabled={votedParticipantId !== null || busyAction}
-                        className="w-full sm:w-auto min-h-[44px] px-6 py-2.5 rounded-full bg-verde-hoja hover:bg-verde-oscuro disabled:opacity-40 text-white font-bold text-[14px] cursor-pointer transition touch-manipulation active:scale-[0.98]"
+                        className="w-full sm:w-auto min-h-[44px] px-6 py-2.5 rounded-full bg-verde-hoja hover:bg-verde-oscuro disabled:opacity-40 text-white font-bold text-[14px] shadow-md shadow-verde-hoja/20 cursor-pointer transition touch-manipulation active:scale-[0.98]"
                       >
                         {!user
                           ? 'Verifica tu correo para votar'
@@ -1115,19 +1142,16 @@ export default function App() {
               {/* Video oficial en Instagram */}
               {activeEmbedUrl && (
                 <div
-                  className={`border rounded-2xl sm:rounded-3xl p-2.5 sm:p-6 transition-colors ${darkMode
-                    ? 'bg-gradient-to-b from-slate-800/80 to-slate-900/90 border-slate-700/80'
-                    : 'bg-gradient-to-b from-slate-50 to-white border-slate-200'
-                    }`}
+                  className={`border rounded-2xl sm:rounded-3xl p-3 sm:p-5 transition-colors ${theme.surfaceSubtle}`}
                 >
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3.5 sm:mb-4 px-1">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3.5 px-1">
                     <div className="flex items-center gap-3 min-w-0">
-                      <span className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-amber-400 via-rose-500 to-fuchsia-600 text-white flex items-center justify-center shadow-lg shadow-rose-500/25 ring-1 ring-white/20 shrink-0">
+                      <span className="w-10 h-10 rounded-xl bg-gradient-to-tr from-amber-400 via-rose-500 to-fuchsia-600 text-white flex items-center justify-center shadow-lg shadow-rose-500/25 ring-1 ring-white/20 shrink-0">
                         <FaInstagram className="w-5 h-5" />
                       </span>
                       <div className="min-w-0">
                         <h3
-                          className={`text-[16px] sm:text-[18px] font-extrabold leading-tight ${theme.title}`}
+                          className={`text-[15.5px] sm:text-[17px] font-extrabold leading-tight ${theme.title}`}
                         >
                           Video oficial en Instagram
                         </h3>
@@ -1144,9 +1168,9 @@ export default function App() {
                         href={activeRestaurant.instagram_video_url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className={`w-full sm:w-auto min-h-[44px] sm:min-h-[40px] inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full text-[13px] font-bold transition shadow-sm shrink-0 touch-manipulation active:scale-[0.98] ${darkMode
-                          ? 'bg-slate-700/80 text-white hover:bg-pink-600'
-                          : 'bg-white border border-slate-200 text-azul-patio hover:border-pink-500 hover:text-pink-600'
+                        className={`w-full sm:w-auto min-h-[42px] sm:min-h-[38px] inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full text-[13px] font-bold transition shadow-sm shrink-0 touch-manipulation active:scale-[0.98] ${darkMode
+                            ? 'bg-white/10 text-white ring-1 ring-white/10 hover:bg-pink-600 hover:ring-pink-500'
+                            : 'bg-white border border-slate-200 text-azul-patio hover:border-pink-500 hover:text-pink-600'
                           }`}
                       >
                         <FaInstagram className="w-3.5 h-3.5 shrink-0" />
@@ -1156,18 +1180,20 @@ export default function App() {
                     )}
                   </div>
 
+                  {/* Marco limpio y altura completa para no cortar "Ver más en Instagram" */}
                   <div className="flex justify-center">
                     <div
-                      className={`w-full sm:max-w-[380px] rounded-2xl sm:rounded-[24px] overflow-hidden border p-0 sm:p-1.5 shadow-lg ${darkMode
-                        ? 'bg-white border-white/15 shadow-black/40'
-                        : 'bg-white border-slate-200 shadow-slate-300/50'
+                      className={`w-full sm:max-w-[380px] rounded-2xl overflow-hidden bg-white ${darkMode
+                          ? 'ring-1 ring-white/15 shadow-xl shadow-black/40'
+                          : 'ring-1 ring-slate-200 shadow-lg shadow-slate-300/50'
                         }`}
                     >
                       <iframe
                         src={activeEmbedUrl}
                         title={`Video de ${activeRestaurant.restaurant_name}`}
-                        className="w-full h-[min(560px,68dvh)] min-h-[420px] sm:h-[600px] border-0 sm:rounded-[18px] block"
-                        scrolling="no"
+                        className="w-full h-[600px] sm:h-[640px] border-0 block bg-white"
+                        style={{ colorScheme: 'light' }}
+                        scrolling="auto"
                         allowFullScreen
                         loading="lazy"
                       />
@@ -1180,31 +1206,33 @@ export default function App() {
               {activeLocations.length > 0 && (
                 <div
                   className={`border rounded-2xl sm:rounded-3xl p-4 sm:p-5 flex flex-col ${activeLocations.length > 1
-                    ? 'md:flex-row md:items-center'
-                    : 'sm:flex-row sm:items-center'
-                    } justify-between gap-4 transition-colors ${darkMode
-                      ? 'bg-gradient-to-r from-slate-800/80 to-slate-900/90 border-slate-700/80'
-                      : 'bg-gradient-to-r from-slate-50 to-white border-slate-200'
-                    }`}
+                      ? 'md:flex-row md:items-center'
+                      : 'sm:flex-row sm:items-center'
+                    } justify-between gap-4 transition-colors ${theme.surfaceSubtle}`}
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <span className="w-10 h-10 rounded-2xl bg-verde-hoja/15 text-verde-hoja flex items-center justify-center shrink-0">
+                    <span
+                      className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${darkMode
+                          ? 'bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-400/25'
+                          : 'bg-verde-hoja/12 text-verde-hoja'
+                        }`}
+                    >
                       <MapPin className="w-5 h-5" />
                     </span>
                     <div className="min-w-0">
                       <h3
-                        className={`text-[16px] sm:text-[17px] font-extrabold leading-tight ${theme.title}`}
+                        className={`text-[15.5px] sm:text-[17px] font-extrabold leading-tight ${theme.title}`}
                       >
                         {activeLocations.length > 1
                           ? 'Ubicaciones del restaurante'
                           : 'Ubicación del restaurante'}
                       </h3>
                       <p
-                        className={`text-[12.5px] sm:text-[13px] leading-snug ${theme.muted}`}
+                        className={`text-[12.5px] sm:text-[13px] leading-snug mt-0.5 ${theme.muted}`}
                       >
                         {activeLocations.length > 1
-                          ? 'Elige una sede para ver cómo llegar en Google Maps'
-                          : `Cómo llegar a ${activeRestaurant.restaurant_name} en Google Maps`}
+                          ? 'Elige una sede para abrir la ruta'
+                          : 'Abre la ruta directa en Google Maps'}
                       </p>
                     </div>
                   </div>
@@ -1216,7 +1244,7 @@ export default function App() {
                         href={loc.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-verde-hoja hover:bg-verde-oscuro text-white text-[13.5px] font-bold shadow-sm transition shrink-0 touch-manipulation active:scale-[0.98]"
+                        className="w-full sm:w-auto min-h-[46px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-verde-hoja hover:bg-verde-oscuro text-white text-[13.5px] font-bold shadow-md shadow-verde-hoja/25 transition shrink-0 touch-manipulation active:scale-[0.98]"
                       >
                         <MapPin className="w-4 h-4 shrink-0" />
                         <span>
@@ -1233,14 +1261,24 @@ export default function App() {
 
               {/* COMENTARIOS */}
               <div
-                className={`border-t pt-5 px-0.5 sm:px-0 ${darkMode ? 'border-slate-800' : 'border-slate-200'
+                className={`border-t pt-5 ${darkMode ? 'border-white/10' : 'border-slate-200'
                   }`}
               >
-                <h3
-                  className={`text-[18px] sm:text-[19px] font-extrabold mb-4 ${theme.title}`}
-                >
-                  Comentarios ({comments.length})
-                </h3>
+                <div className="flex items-center gap-2.5 mb-4">
+                  <h3
+                    className={`text-[18px] sm:text-[19px] font-extrabold ${theme.title}`}
+                  >
+                    Comentarios
+                  </h3>
+                  <span
+                    className={`text-[12px] font-bold tabular-nums px-2.5 py-0.5 rounded-full ${darkMode
+                        ? 'bg-white/10 text-slate-300'
+                        : 'bg-slate-100 text-slate-600'
+                      }`}
+                  >
+                    {comments.length}
+                  </span>
+                </div>
 
                 {user ? (
                   <form onSubmit={handleAddComment} className="space-y-3 mb-6">
@@ -1262,26 +1300,72 @@ export default function App() {
                     </div>
                   </form>
                 ) : (
-                  <div className="p-4 rounded-2xl bg-amarillo-mazorca/15 border border-amarillo-mazorca/60 font-bold text-[13.5px] sm:text-[14px] mb-5">
-                    <span
-                      className={
-                        darkMode ? 'text-amarillo-mazorca' : 'text-azul-patio'
-                      }
+                  <div
+                    className={`p-4 rounded-2xl border mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 ${darkMode
+                        ? 'bg-amber-400/10 border-amber-400/25'
+                        : 'bg-amarillo-mazorca/15 border-amarillo-mazorca/50'
+                      }`}
+                  >
+                    <div className="flex items-start gap-3 min-w-0">
+                      <span
+                        className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${darkMode
+                            ? 'bg-amber-400/15 text-amber-300'
+                            : 'bg-amarillo-mazorca/30 text-azul-patio'
+                          }`}
+                      >
+                        <Mail className="w-4 h-4" />
+                      </span>
+                      <div className="min-w-0">
+                        <p
+                          className={`text-[14px] font-bold leading-snug ${darkMode ? 'text-amber-200' : 'text-azul-patio'
+                            }`}
+                        >
+                          Verifica tu correo para comentar
+                        </p>
+                        <p
+                          className={`text-[12.5px] leading-snug mt-0.5 ${darkMode ? 'text-amber-100/75' : 'text-slate-600'
+                            }`}
+                        >
+                          Cierra esta vista y valida tu correo en la parte superior.
+                        </p>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={handleGoToVerify}
+                      className={`w-full sm:w-auto min-h-[42px] px-4 py-2 rounded-full text-[13px] font-bold transition cursor-pointer shrink-0 touch-manipulation active:scale-[0.98] ${darkMode
+                          ? 'bg-amarillo-mazorca text-azul-patio hover:bg-yellow-300'
+                          : 'bg-azul-patio text-white hover:opacity-90'
+                        }`}
                     >
-                      Verifica tu correo electrónico en la parte superior para
-                      poder publicar comentarios.
-                    </span>
+                      Ir a verificar
+                    </button>
                   </div>
                 )}
 
                 {loadingComments ? (
-                  <p className={`text-[14px] ${theme.muted}`}>
-                    Cargando comentarios...
-                  </p>
+                  <div className="space-y-2.5 animate-pulse">
+                    {[1, 2].map((n) => (
+                      <div
+                        key={n}
+                        className={`h-20 rounded-2xl ${darkMode ? 'bg-white/[0.05]' : 'bg-slate-100'
+                          }`}
+                      />
+                    ))}
+                  </div>
                 ) : comments.length === 0 ? (
-                  <p className={`text-[14px] ${theme.muted}`}>
-                    Aún no hay comentarios. ¡Sé el primero en opinar!
-                  </p>
+                  <div
+                    className={`rounded-2xl border border-dashed py-7 px-4 text-center flex flex-col items-center gap-2 ${darkMode
+                        ? 'border-white/15 bg-white/[0.02] text-slate-400'
+                        : 'border-slate-300 bg-slate-50/70 text-slate-500'
+                      }`}
+                  >
+                    <MessageSquare className="w-6 h-6 opacity-60" />
+                    <p className="text-[14px] font-semibold">
+                      Aún no hay comentarios. ¡Sé el primero en opinar!
+                    </p>
+                  </div>
                 ) : (
                   <div className="space-y-3">
                     {comments.map((c) => {
@@ -1387,8 +1471,8 @@ export default function App() {
       {/* FOOTER */}
       <footer
         className={`pt-6 px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-center text-[11.5px] sm:text-[13px] border-t relative z-10 ${darkMode
-          ? 'bg-slate-950 border-slate-800 text-slate-400'
-          : 'bg-azul-patio border-azul-patio text-white'
+            ? 'bg-slate-950 border-white/10 text-slate-400'
+            : 'bg-azul-patio border-azul-patio text-white'
           }`}
       >
         <p className="font-bold tracking-[0.02em]">
