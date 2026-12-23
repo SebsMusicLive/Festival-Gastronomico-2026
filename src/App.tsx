@@ -21,6 +21,7 @@ import {
   MessageSquare,
   Mail,
   Clock,
+  Lock,
 } from 'lucide-react';
 import { FaInstagram } from 'react-icons/fa';
 import type { RestaurantParticipant, CommentItem } from './types/festival';
@@ -64,7 +65,7 @@ const THEME: Record<'dark' | 'light', ThemePalette> = {
   },
 };
 
-// Fecha de cierre del festival (hora Colombia GMT-5)
+// Cierre automático hoy 23 de diciembre de 2026 a las 11:59:59 p. m. (hora Colombia GMT-5)
 const FESTIVAL_END_TIME = new Date('2026-12-23T23:59:59-05:00').getTime();
 
 interface TimeRemaining {
@@ -87,27 +88,53 @@ function calculateTimeRemaining(): TimeRemaining {
   return { days, hours, minutes, seconds, finished: false };
 }
 
-function CountdownTimer({ darkMode }: { darkMode: boolean }) {
+function CountdownTimer({
+  darkMode,
+  votingClosed,
+}: {
+  darkMode: boolean;
+  votingClosed: boolean;
+}) {
   const [timeLeft, setTimeLeft] = useState<TimeRemaining>(
     calculateTimeRemaining
   );
 
   useEffect(() => {
+    if (votingClosed) {
+      setTimeLeft({
+        days: 0,
+        hours: 0,
+        minutes: 0,
+        seconds: 0,
+        finished: true,
+      });
+      return;
+    }
+
     const timer = window.setInterval(() => {
-      setTimeLeft(calculateTimeRemaining());
+      const next = calculateTimeRemaining();
+      setTimeLeft(next);
+      if (next.finished) {
+        window.clearInterval(timer);
+      }
     }, 1000);
+
     return () => window.clearInterval(timer);
-  }, []);
+  }, [votingClosed]);
 
   const theme = THEME[darkMode ? 'dark' : 'light'];
 
-  if (timeLeft.finished) {
+  if (votingClosed || timeLeft.finished) {
     return (
       <div
-        className={`mt-4 sm:mt-5 w-full max-w-md px-5 py-3 rounded-2xl border text-center shadow-sm ${theme.surface}`}
+        className={`mt-4 sm:mt-5 w-full max-w-md px-5 py-3.5 rounded-2xl border text-center shadow-sm flex items-center justify-center gap-2 ${darkMode
+          ? 'bg-red-500/10 border-red-500/30 text-red-300'
+          : 'bg-red-50 border-red-200 text-red-700'
+          }`}
       >
-        <p className={`text-[14px] sm:text-[15px] font-bold ${theme.title}`}>
-          El Festival Gastronómico ha finalizado
+        <Lock className="w-4 h-4 shrink-0" />
+        <p className="text-[13.5px] sm:text-[14.5px] font-bold">
+          Votaciones cerradas (23 dic — 11:59:59 p. m.)
         </p>
       </div>
     );
@@ -132,7 +159,7 @@ function CountdownTimer({ darkMode }: { darkMode: boolean }) {
         <span
           className={`text-[11px] sm:text-[12px] font-bold uppercase tracking-[0.06em] ${theme.muted}`}
         >
-          El festival cierra en
+          Las votaciones cierran en
         </span>
       </div>
 
@@ -246,6 +273,7 @@ interface RestaurantCardProps {
   darkMode: boolean;
   isMyChoice: boolean;
   alreadyVotedOther: boolean;
+  votingClosed: boolean;
   hasUser: boolean;
   busyAction: boolean;
   onOpenDetail: (id: number) => void;
@@ -259,6 +287,7 @@ const RestaurantCard = memo(function RestaurantCard({
   darkMode,
   isMyChoice,
   alreadyVotedOther,
+  votingClosed,
   hasUser,
   busyAction,
   onOpenDetail,
@@ -396,33 +425,40 @@ const RestaurantCard = memo(function RestaurantCard({
               Tu voto
               <Check className="w-4 h-4 shrink-0" />
             </span>
-            <button
-              type="button"
-              onClick={() => onRequestRemoveVote(rest)}
-              disabled={busyAction}
-              className="min-h-[44px] inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-full border-2 border-red-500 text-red-500 hover:bg-red-500 hover:text-white disabled:opacity-50 font-bold text-[13px] transition cursor-pointer touch-manipulation active:scale-[0.98]"
-            >
-              <Trash2 className="w-4 h-4 shrink-0" />
-              Eliminar
-            </button>
+            {!votingClosed && (
+              <button
+                type="button"
+                onClick={() => onRequestRemoveVote(rest)}
+                disabled={busyAction}
+                className="min-h-[44px] inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-full border-2 border-red-500 text-red-500 hover:bg-red-500 hover:text-white disabled:opacity-50 font-bold text-[13px] transition cursor-pointer touch-manipulation active:scale-[0.98]"
+              >
+                <Trash2 className="w-4 h-4 shrink-0" />
+                Eliminar
+              </button>
+            )}
           </div>
         ) : (
           <button
             type="button"
             onClick={() => onRequestVote(rest)}
-            disabled={alreadyVotedOther || busyAction}
-            className={`w-full min-h-[44px] py-2.5 px-5 rounded-full font-bold text-[14px] sm:text-[15px] transition touch-manipulation active:scale-[0.98] ${alreadyVotedOther
+            disabled={votingClosed || alreadyVotedOther || busyAction}
+            className={`w-full min-h-[44px] inline-flex items-center justify-center gap-1.5 py-2.5 px-5 rounded-full font-bold text-[14px] sm:text-[15px] transition touch-manipulation active:scale-[0.98] ${votingClosed || alreadyVotedOther
               ? darkMode
                 ? 'bg-slate-800 text-slate-500 cursor-not-allowed active:scale-100'
                 : 'bg-slate-100 text-slate-400 cursor-not-allowed active:scale-100'
               : 'bg-verde-hoja hover:bg-verde-oscuro text-white shadow-sm cursor-pointer disabled:opacity-60'
               }`}
           >
-            {!hasUser
-              ? 'Verifica tu correo para votar'
-              : alreadyVotedOther
-                ? 'Ya registraste tu voto'
-                : 'Votar por este restaurante'}
+            {votingClosed && <Lock className="w-4 h-4 shrink-0" />}
+            <span>
+              {votingClosed
+                ? 'Votaciones cerradas'
+                : !hasUser
+                  ? 'Verifica tu correo para votar'
+                  : alreadyVotedOther
+                    ? 'Ya registraste tu voto'
+                    : 'Votar por este restaurante'}
+            </span>
           </button>
         )}
       </div>
@@ -439,6 +475,10 @@ export default function App() {
 
   const [darkMode, setDarkMode] = useState<boolean>(getInitialDarkMode);
   const [user, setUser] = useState<VerifiedUser | null>(getInitialUser);
+
+  const [votingClosed, setVotingClosed] = useState<boolean>(
+    () => Date.now() >= FESTIVAL_END_TIME
+  );
 
   const [votedParticipantId, setVotedParticipantId] = useState<number | null>(
     null
@@ -464,6 +504,7 @@ export default function App() {
   const scrollTimerRef = useRef<number | null>(null);
   const commentsAbortRef = useRef<AbortController | null>(null);
   const festivalAbortRef = useRef<AbortController | null>(null);
+  const closeNotifiedRef = useRef<boolean>(Date.now() >= FESTIVAL_END_TIME);
 
   useEffect(() => {
     try {
@@ -496,6 +537,55 @@ export default function App() {
       toastTimerRef.current = null;
     }, 4000);
   }, []);
+
+  const closeVotingNow = useCallback(() => {
+    setVotingClosed(true);
+    setVoteAction(null);
+    if (!closeNotifiedRef.current) {
+      closeNotifiedRef.current = true;
+      showToast(
+        'err',
+        'Las votaciones se cerraron automáticamente a las 11:59:59 p. m.'
+      );
+    }
+  }, [showToast]);
+
+  // Bloqueo automático a las 8:35:00 a. m. + verificación al volver a la pestaña
+  useEffect(() => {
+    if (votingClosed) return;
+
+    const checkAndClose = () => {
+      if (Date.now() >= FESTIVAL_END_TIME) {
+        closeVotingNow();
+        return true;
+      }
+      return false;
+    };
+
+    if (checkAndClose()) return;
+
+    const remaining = Math.min(
+      Math.max(0, FESTIVAL_END_TIME - Date.now()),
+      2147483647
+    );
+
+    const timer = window.setTimeout(() => {
+      checkAndClose();
+    }, remaining);
+
+    const handleVisibilityOrFocus = () => {
+      checkAndClose();
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityOrFocus);
+    window.addEventListener('focus', handleVisibilityOrFocus);
+
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
+      window.removeEventListener('focus', handleVisibilityOrFocus);
+    };
+  }, [votingClosed, closeVotingNow]);
 
   const fetchFestivalData = useCallback(async () => {
     festivalAbortRef.current?.abort();
@@ -630,6 +720,10 @@ export default function App() {
 
   const requestVote = useCallback(
     (restaurant: RestaurantParticipant) => {
+      if (votingClosed || Date.now() >= FESTIVAL_END_TIME) {
+        closeVotingNow();
+        return;
+      }
       if (!user) {
         showToast(
           'err',
@@ -640,15 +734,26 @@ export default function App() {
       }
       setVoteAction({ type: 'vote', restaurant });
     },
-    [user, showToast, handleGoToVerify]
+    [votingClosed, closeVotingNow, user, showToast, handleGoToVerify]
   );
 
-  const requestRemoveVote = useCallback((restaurant: RestaurantParticipant) => {
-    setVoteAction({ type: 'remove', restaurant });
-  }, []);
+  const requestRemoveVote = useCallback(
+    (restaurant: RestaurantParticipant) => {
+      if (votingClosed || Date.now() >= FESTIVAL_END_TIME) {
+        closeVotingNow();
+        return;
+      }
+      setVoteAction({ type: 'remove', restaurant });
+    },
+    [votingClosed, closeVotingNow]
+  );
 
   const handleVote = useCallback(
     async (restaurant: RestaurantParticipant) => {
+      if (votingClosed || Date.now() >= FESTIVAL_END_TIME) {
+        closeVotingNow();
+        return;
+      }
       if (!user || busyAction) return;
 
       setBusyAction(true);
@@ -675,10 +780,14 @@ export default function App() {
         setBusyAction(false);
       }
     },
-    [user, busyAction, fetchFestivalData, showToast]
+    [votingClosed, closeVotingNow, user, busyAction, fetchFestivalData, showToast]
   );
 
   const handleRemoveVote = useCallback(async () => {
+    if (votingClosed || Date.now() >= FESTIVAL_END_TIME) {
+      closeVotingNow();
+      return;
+    }
     if (!user || busyAction) return;
 
     setBusyAction(true);
@@ -709,7 +818,7 @@ export default function App() {
     } finally {
       setBusyAction(false);
     }
-  }, [user, busyAction, fetchFestivalData, showToast]);
+  }, [votingClosed, closeVotingNow, user, busyAction, fetchFestivalData, showToast]);
 
   const handleAddComment = useCallback(
     async (e: FormEvent) => {
@@ -907,9 +1016,23 @@ export default function App() {
           />
         </div>
 
-        <span className="inline-flex items-center gap-1.5 bg-amarillo-mazorca text-azul-patio font-bold text-[11px] sm:text-[12px] px-3.5 sm:px-4 py-1.5 rounded-full uppercase tracking-[0.06em] mt-3.5 sm:mt-4 shadow-sm">
-          <Star className="w-3.5 h-3.5 fill-current shrink-0" />
-          Votación Oficial del Público
+        <span
+          className={`inline-flex items-center gap-1.5 font-bold text-[11px] sm:text-[12px] px-3.5 sm:px-4 py-1.5 rounded-full uppercase tracking-[0.06em] mt-3.5 sm:mt-4 shadow-sm ${votingClosed
+            ? 'bg-red-600 text-white'
+            : 'bg-amarillo-mazorca text-azul-patio'
+            }`}
+        >
+          {votingClosed ? (
+            <>
+              <Lock className="w-3.5 h-3.5 shrink-0" />
+              Votaciones Cerradas
+            </>
+          ) : (
+            <>
+              <Star className="w-3.5 h-3.5 fill-current shrink-0" />
+              Votación Oficial del Público
+            </>
+          )}
         </span>
 
         <h1
@@ -928,8 +1051,8 @@ export default function App() {
           opinión y apoya a tu favorito.
         </p>
 
-        {/* CUENTA REGRESIVA */}
-        <CountdownTimer darkMode={darkMode} />
+        {/* CUENTA REGRESIVA / AVISO DE CIERRE */}
+        <CountdownTimer darkMode={darkMode} votingClosed={votingClosed} />
 
         <AuthBar
           user={user}
@@ -1084,6 +1207,7 @@ export default function App() {
                   darkMode={darkMode}
                   isMyChoice={isMyChoice}
                   alreadyVotedOther={alreadyVotedOther}
+                  votingClosed={votingClosed}
                   hasUser={Boolean(user)}
                   busyAction={busyAction}
                   onOpenDetail={openRestaurantDetail}
@@ -1209,33 +1333,55 @@ export default function App() {
                       <span
                         className={`text-[14px] sm:text-[15px] font-bold leading-snug block mt-0.5 ${theme.title}`}
                       >
-                        Resultados disponibles al finalizar el festival
-                        gastronómico
+                        {votingClosed
+                          ? 'Votaciones cerradas. Resultados disponibles muy pronto'
+                          : 'Resultados disponibles al finalizar el festival gastronómico'}
                       </span>
                     </div>
 
                     {votedParticipantId === activeRestaurant.id ? (
-                      <button
-                        type="button"
-                        onClick={() => requestRemoveVote(activeRestaurant)}
-                        disabled={busyAction}
-                        className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-full border-2 border-red-500 text-red-500 hover:bg-red-500 hover:text-white disabled:opacity-50 font-bold text-[14px] cursor-pointer transition touch-manipulation active:scale-[0.98]"
-                      >
-                        <Trash2 className="w-4 h-4 shrink-0" />
-                        Eliminar mi voto
-                      </button>
+                      votingClosed ? (
+                        <span className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-full bg-azul-patio text-white font-bold text-[14px]">
+                          Tu voto
+                          <Check className="w-4 h-4 shrink-0" />
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => requestRemoveVote(activeRestaurant)}
+                          disabled={busyAction}
+                          className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-full border-2 border-red-500 text-red-500 hover:bg-red-500 hover:text-white disabled:opacity-50 font-bold text-[14px] cursor-pointer transition touch-manipulation active:scale-[0.98]"
+                        >
+                          <Trash2 className="w-4 h-4 shrink-0" />
+                          Eliminar mi voto
+                        </button>
+                      )
                     ) : (
                       <button
                         type="button"
                         onClick={() => requestVote(activeRestaurant)}
-                        disabled={votedParticipantId !== null || busyAction}
-                        className="w-full sm:w-auto min-h-[44px] px-6 py-2.5 rounded-full bg-verde-hoja hover:bg-verde-oscuro disabled:opacity-40 text-white font-bold text-[14px] shadow-md shadow-verde-hoja/20 cursor-pointer transition touch-manipulation active:scale-[0.98]"
+                        disabled={
+                          votingClosed ||
+                          votedParticipantId !== null ||
+                          busyAction
+                        }
+                        className={`w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-1.5 px-6 py-2.5 rounded-full font-bold text-[14px] transition touch-manipulation active:scale-[0.98] ${votingClosed || votedParticipantId !== null
+                          ? darkMode
+                            ? 'bg-slate-800 text-slate-500 cursor-not-allowed active:scale-100'
+                            : 'bg-slate-100 text-slate-400 cursor-not-allowed active:scale-100'
+                          : 'bg-verde-hoja hover:bg-verde-oscuro disabled:opacity-40 text-white shadow-md shadow-verde-hoja/20 cursor-pointer'
+                          }`}
                       >
-                        {!user
-                          ? 'Verifica tu correo para votar'
-                          : votedParticipantId !== null
-                            ? 'Ya registraste tu voto'
-                            : 'Votar por este restaurante'}
+                        {votingClosed && <Lock className="w-4 h-4 shrink-0" />}
+                        <span>
+                          {votingClosed
+                            ? 'Votaciones cerradas'
+                            : !user
+                              ? 'Verifica tu correo para votar'
+                              : votedParticipantId !== null
+                                ? 'Ya registraste tu voto'
+                                : 'Votar por este restaurante'}
+                        </span>
                       </button>
                     )}
                   </div>
