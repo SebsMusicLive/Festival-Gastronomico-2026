@@ -5,7 +5,6 @@ import {
   useMemo,
   useRef,
   memo,
-  type FormEvent,
 } from 'react';
 import {
   Search,
@@ -13,20 +12,13 @@ import {
   Moon,
   Play,
   X,
-  Check,
-  Trash2,
   ExternalLink,
-  Star,
   MapPin,
   MessageSquare,
-  Mail,
-  Clock,
   Lock,
 } from 'lucide-react';
 import { FaInstagram } from 'react-icons/fa';
 import type { RestaurantParticipant, CommentItem } from './types/festival';
-import { AuthBar, type VerifiedUser } from './components/AuthBar';
-import { ConfirmModal } from './components/ConfirmModal';
 import logoFestival from './assets/Logo.png';
 
 interface RestaurantLocation {
@@ -64,128 +56,6 @@ const THEME: Record<'dark' | 'light', ThemePalette> = {
       'bg-white border-slate-200 text-slate-900 placeholder:text-slate-400 focus:border-azul-patio',
   },
 };
-
-// Cierre automático hoy 23 de diciembre de 2026 a las 11:59:59 p. m. (hora Colombia GMT-5)
-const FESTIVAL_END_TIME = new Date('2026-12-23T23:59:59-05:00').getTime();
-
-interface TimeRemaining {
-  days: number;
-  hours: number;
-  minutes: number;
-  seconds: number;
-  finished: boolean;
-}
-
-function calculateTimeRemaining(): TimeRemaining {
-  const diff = FESTIVAL_END_TIME - Date.now();
-  if (diff <= 0) {
-    return { days: 0, hours: 0, minutes: 0, seconds: 0, finished: true };
-  }
-  const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-  const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
-  const minutes = Math.floor((diff / (1000 * 60)) % 60);
-  const seconds = Math.floor((diff / 1000) % 60);
-  return { days, hours, minutes, seconds, finished: false };
-}
-
-function CountdownTimer({
-  darkMode,
-  votingClosed,
-}: {
-  darkMode: boolean;
-  votingClosed: boolean;
-}) {
-  const [timeLeft, setTimeLeft] = useState<TimeRemaining>(
-    calculateTimeRemaining
-  );
-
-  useEffect(() => {
-    if (votingClosed) {
-      setTimeLeft({
-        days: 0,
-        hours: 0,
-        minutes: 0,
-        seconds: 0,
-        finished: true,
-      });
-      return;
-    }
-
-    const timer = window.setInterval(() => {
-      const next = calculateTimeRemaining();
-      setTimeLeft(next);
-      if (next.finished) {
-        window.clearInterval(timer);
-      }
-    }, 1000);
-
-    return () => window.clearInterval(timer);
-  }, [votingClosed]);
-
-  const theme = THEME[darkMode ? 'dark' : 'light'];
-
-  if (votingClosed || timeLeft.finished) {
-    return (
-      <div
-        className={`mt-4 sm:mt-5 w-full max-w-md px-5 py-3.5 rounded-2xl border text-center shadow-sm flex items-center justify-center gap-2 ${darkMode
-          ? 'bg-red-500/10 border-red-500/30 text-red-300'
-          : 'bg-red-50 border-red-200 text-red-700'
-          }`}
-      >
-        <Lock className="w-4 h-4 shrink-0" />
-        <p className="text-[13.5px] sm:text-[14.5px] font-bold">
-          Votaciones cerradas (23 dic — 11:59:59 p. m.)
-        </p>
-      </div>
-    );
-  }
-
-  const items = [
-    { label: 'Días', value: String(timeLeft.days).padStart(2, '0') },
-    { label: 'Horas', value: String(timeLeft.hours).padStart(2, '0') },
-    { label: 'Min', value: String(timeLeft.minutes).padStart(2, '0') },
-    { label: 'Seg', value: String(timeLeft.seconds).padStart(2, '0') },
-  ];
-
-  return (
-    <div
-      className={`mt-4 sm:mt-5 w-full max-w-md rounded-2xl sm:rounded-3xl border px-3.5 py-3 sm:px-5 sm:py-4 shadow-sm ${theme.surface}`}
-    >
-      <div className="flex items-center justify-center gap-1.5 mb-2.5">
-        <Clock
-          className={`w-3.5 h-3.5 shrink-0 ${darkMode ? 'text-amarillo-mazorca' : 'text-azul-patio'
-            }`}
-        />
-        <span
-          className={`text-[11px] sm:text-[12px] font-bold uppercase tracking-[0.06em] ${theme.muted}`}
-        >
-          Las votaciones cierran en
-        </span>
-      </div>
-
-      <div className="grid grid-cols-4 gap-2 sm:gap-3">
-        {items.map((item) => (
-          <div
-            key={item.label}
-            className={`rounded-xl sm:rounded-2xl border py-2 sm:py-2.5 px-1 flex flex-col items-center justify-center ${theme.surfaceSubtle}`}
-          >
-            <span
-              className={`text-[20px] sm:text-[26px] font-extrabold tabular-nums leading-none ${darkMode ? 'text-amarillo-mazorca' : 'text-azul-patio'
-                }`}
-            >
-              {item.value}
-            </span>
-            <span
-              className={`text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.04em] mt-1 ${theme.muted}`}
-            >
-              {item.label}
-            </span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
 
 const COMMENT_DATE_FORMATTER = new Intl.DateTimeFormat('es-CO', {
   day: '2-digit',
@@ -248,66 +118,25 @@ function getInitialDarkMode(): boolean {
   }
 }
 
-function getInitialUser(): VerifiedUser | null {
-  try {
-    const saved = localStorage.getItem('fg_session');
-    if (!saved) return null;
-    const parsed = JSON.parse(saved) as Partial<VerifiedUser> | null;
-    if (
-      parsed &&
-      typeof parsed.email === 'string' &&
-      typeof parsed.session_token === 'string' &&
-      typeof parsed.full_name === 'string'
-    ) {
-      return parsed as VerifiedUser;
-    }
-    return null;
-  } catch {
-    return null;
-  }
-}
-
 interface RestaurantCardProps {
   rest: RestaurantParticipant;
   index: number;
   darkMode: boolean;
-  isMyChoice: boolean;
-  alreadyVotedOther: boolean;
-  votingClosed: boolean;
-  hasUser: boolean;
-  busyAction: boolean;
   onOpenDetail: (id: number) => void;
-  onRequestVote: (rest: RestaurantParticipant) => void;
-  onRequestRemoveVote: (rest: RestaurantParticipant) => void;
 }
 
 const RestaurantCard = memo(function RestaurantCard({
   rest,
   index,
   darkMode,
-  isMyChoice,
-  alreadyVotedOther,
-  votingClosed,
-  hasUser,
-  busyAction,
   onOpenDetail,
-  onRequestVote,
-  onRequestRemoveVote,
 }: RestaurantCardProps) {
   const theme = THEME[darkMode ? 'dark' : 'light'];
   const locations = useMemo(() => getRestaurantLocations(rest), [rest]);
 
   return (
     <article
-      className={`rounded-2xl sm:rounded-3xl overflow-hidden border h-full flex flex-col justify-between group transition-shadow duration-200 md:transition-all md:duration-300 md:hover:-translate-y-1 md:hover:shadow-xl ${isMyChoice
-        ? 'border-verde-hoja ring-2 ring-verde-hoja/30'
-        : theme.surface
-        } ${darkMode && isMyChoice
-          ? 'bg-slate-900/90'
-          : !darkMode && isMyChoice
-            ? 'bg-white'
-            : ''
-        }`}
+      className={`rounded-2xl sm:rounded-3xl overflow-hidden border h-full flex flex-col justify-between group transition-shadow duration-200 md:transition-all md:duration-300 md:hover:-translate-y-1 md:hover:shadow-xl ${theme.surface}`}
     >
       <div>
         <div
@@ -419,48 +248,17 @@ const RestaurantCard = memo(function RestaurantCard({
       </div>
 
       <div className="px-4 sm:px-6 pb-4 sm:pb-6 pt-2 flex flex-col gap-2">
-        {isMyChoice ? (
-          <div className="flex items-center gap-2">
-            <span className="flex-1 min-h-[44px] inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-full bg-azul-patio text-white font-bold text-[14px] sm:text-[15px]">
-              Tu voto
-              <Check className="w-4 h-4 shrink-0" />
-            </span>
-            {!votingClosed && (
-              <button
-                type="button"
-                onClick={() => onRequestRemoveVote(rest)}
-                disabled={busyAction}
-                className="min-h-[44px] inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-full border-2 border-red-500 text-red-500 hover:bg-red-500 hover:text-white disabled:opacity-50 font-bold text-[13px] transition cursor-pointer touch-manipulation active:scale-[0.98]"
-              >
-                <Trash2 className="w-4 h-4 shrink-0" />
-                Eliminar
-              </button>
-            )}
-          </div>
-        ) : (
-          <button
-            type="button"
-            onClick={() => onRequestVote(rest)}
-            disabled={votingClosed || alreadyVotedOther || busyAction}
-            className={`w-full min-h-[44px] inline-flex items-center justify-center gap-1.5 py-2.5 px-5 rounded-full font-bold text-[14px] sm:text-[15px] transition touch-manipulation active:scale-[0.98] ${votingClosed || alreadyVotedOther
-              ? darkMode
-                ? 'bg-slate-800 text-slate-500 cursor-not-allowed active:scale-100'
-                : 'bg-slate-100 text-slate-400 cursor-not-allowed active:scale-100'
-              : 'bg-verde-hoja hover:bg-verde-oscuro text-white shadow-sm cursor-pointer disabled:opacity-60'
-              }`}
-          >
-            {votingClosed && <Lock className="w-4 h-4 shrink-0" />}
-            <span>
-              {votingClosed
-                ? 'Votaciones cerradas'
-                : !hasUser
-                  ? 'Verifica tu correo para votar'
-                  : alreadyVotedOther
-                    ? 'Ya registraste tu voto'
-                    : 'Votar por este restaurante'}
-            </span>
-          </button>
-        )}
+        <button
+          type="button"
+          disabled
+          className={`w-full min-h-[44px] inline-flex items-center justify-center gap-1.5 py-2.5 px-5 rounded-full font-bold text-[14px] sm:text-[15px] cursor-not-allowed ${darkMode
+            ? 'bg-slate-800 text-slate-500'
+            : 'bg-slate-100 text-slate-400'
+            }`}
+        >
+          <Lock className="w-4 h-4 shrink-0" />
+          <span>Votaciones cerradas</span>
+        </button>
       </div>
     </article>
   );
@@ -474,37 +272,19 @@ export default function App() {
   const [dbError, setDbError] = useState<string | null>(null);
 
   const [darkMode, setDarkMode] = useState<boolean>(getInitialDarkMode);
-  const [user, setUser] = useState<VerifiedUser | null>(getInitialUser);
-
-  const [votingClosed, setVotingClosed] = useState<boolean>(
-    () => Date.now() >= FESTIVAL_END_TIME
-  );
-
-  const [votedParticipantId, setVotedParticipantId] = useState<number | null>(
-    null
-  );
 
   const [activeRestaurantId, setActiveRestaurantId] = useState<number | null>(
     null
   );
   const [comments, setComments] = useState<CommentItem[]>([]);
   const [loadingComments, setLoadingComments] = useState<boolean>(false);
-  const [newComment, setNewComment] = useState<string>('');
-  const [commentToDelete, setCommentToDelete] = useState<number | null>(null);
-  const [voteAction, setVoteAction] = useState<{
-    type: 'vote' | 'remove';
-    restaurant: RestaurantParticipant;
-  } | null>(null);
-  const [busyAction, setBusyAction] = useState<boolean>(false);
   const [toast, setToast] = useState<{ type: 'ok' | 'err'; msg: string } | null>(
     null
   );
 
   const toastTimerRef = useRef<number | null>(null);
-  const scrollTimerRef = useRef<number | null>(null);
   const commentsAbortRef = useRef<AbortController | null>(null);
   const festivalAbortRef = useRef<AbortController | null>(null);
-  const closeNotifiedRef = useRef<boolean>(Date.now() >= FESTIVAL_END_TIME);
 
   useEffect(() => {
     try {
@@ -518,9 +298,6 @@ export default function App() {
     return () => {
       if (toastTimerRef.current !== null) {
         window.clearTimeout(toastTimerRef.current);
-      }
-      if (scrollTimerRef.current !== null) {
-        window.clearTimeout(scrollTimerRef.current);
       }
       commentsAbortRef.current?.abort();
       festivalAbortRef.current?.abort();
@@ -538,55 +315,6 @@ export default function App() {
     }, 4000);
   }, []);
 
-  const closeVotingNow = useCallback(() => {
-    setVotingClosed(true);
-    setVoteAction(null);
-    if (!closeNotifiedRef.current) {
-      closeNotifiedRef.current = true;
-      showToast(
-        'err',
-        'Las votaciones se cerraron automáticamente a las 11:59:59 p. m.'
-      );
-    }
-  }, [showToast]);
-
-  // Bloqueo automático a las 8:35:00 a. m. + verificación al volver a la pestaña
-  useEffect(() => {
-    if (votingClosed) return;
-
-    const checkAndClose = () => {
-      if (Date.now() >= FESTIVAL_END_TIME) {
-        closeVotingNow();
-        return true;
-      }
-      return false;
-    };
-
-    if (checkAndClose()) return;
-
-    const remaining = Math.min(
-      Math.max(0, FESTIVAL_END_TIME - Date.now()),
-      2147483647
-    );
-
-    const timer = window.setTimeout(() => {
-      checkAndClose();
-    }, remaining);
-
-    const handleVisibilityOrFocus = () => {
-      checkAndClose();
-    };
-
-    document.addEventListener('visibilitychange', handleVisibilityOrFocus);
-    window.addEventListener('focus', handleVisibilityOrFocus);
-
-    return () => {
-      window.clearTimeout(timer);
-      document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
-      window.removeEventListener('focus', handleVisibilityOrFocus);
-    };
-  }, [votingClosed, closeVotingNow]);
-
   const fetchFestivalData = useCallback(async () => {
     festivalAbortRef.current?.abort();
     const controller = new AbortController();
@@ -594,8 +322,7 @@ export default function App() {
 
     try {
       setDbError(null);
-      const query = user?.email ? `?voter=${encodeURIComponent(user.email)}` : '';
-      const res = await fetch(`/api/festival-data${query}`, {
+      const res = await fetch('/api/festival-data', {
         signal: controller.signal,
       });
       if (!res.ok) throw new Error('No se pudo conectar con /api/festival-data');
@@ -603,7 +330,6 @@ export default function App() {
       const data = await res.json();
       if (controller.signal.aborted) return;
       setRestaurants(data.participants || []);
-      setVotedParticipantId(data.votedParticipantId ?? null);
     } catch (err) {
       if (controller.signal.aborted) return;
       console.error(err);
@@ -615,49 +341,17 @@ export default function App() {
         setLoadingDB(false);
       }
     }
-  }, [user?.email]);
+  }, []);
 
   useEffect(() => {
     fetchFestivalData();
   }, [fetchFestivalData]);
 
-  const handleLoginSuccess = useCallback((verifiedUser: VerifiedUser) => {
-    setUser(verifiedUser);
-    try {
-      localStorage.setItem('fg_session', JSON.stringify(verifiedUser));
-    } catch {
-      // Ignorar si el almacenamiento local está bloqueado
-    }
-  }, []);
-
-  const handleLogout = useCallback(() => {
-    setUser(null);
-    setVotedParticipantId(null);
-    try {
-      localStorage.removeItem('fg_session');
-    } catch {
-      // Ignorar
-    }
-    showToast('ok', 'Sesión cerrada correctamente.');
-  }, [showToast]);
-
   const closeRestaurantDetail = useCallback(() => {
     commentsAbortRef.current?.abort();
     setActiveRestaurantId(null);
     setLoadingComments(false);
-    setNewComment('');
   }, []);
-
-  const handleGoToVerify = useCallback(() => {
-    closeRestaurantDetail();
-    if (scrollTimerRef.current !== null) {
-      window.clearTimeout(scrollTimerRef.current);
-    }
-    scrollTimerRef.current = window.setTimeout(() => {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      scrollTimerRef.current = null;
-    }, 80);
-  }, [closeRestaurantDetail]);
 
   const openRestaurantDetail = useCallback(
     async (restaurantId: number) => {
@@ -667,7 +361,6 @@ export default function App() {
 
       setActiveRestaurantId(restaurantId);
       setComments([]);
-      setNewComment('');
       setLoadingComments(true);
 
       try {
@@ -702,13 +395,7 @@ export default function App() {
   }, [activeRestaurantId]);
 
   useEffect(() => {
-    if (
-      activeRestaurantId === null ||
-      commentToDelete !== null ||
-      voteAction !== null
-    ) {
-      return;
-    }
+    if (activeRestaurantId === null) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         closeRestaurantDetail();
@@ -716,192 +403,7 @@ export default function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeRestaurantId, commentToDelete, voteAction, closeRestaurantDetail]);
-
-  const requestVote = useCallback(
-    (restaurant: RestaurantParticipant) => {
-      if (votingClosed || Date.now() >= FESTIVAL_END_TIME) {
-        closeVotingNow();
-        return;
-      }
-      if (!user) {
-        showToast(
-          'err',
-          'Verifica tu correo con el código de 6 dígitos arriba antes de votar.'
-        );
-        handleGoToVerify();
-        return;
-      }
-      setVoteAction({ type: 'vote', restaurant });
-    },
-    [votingClosed, closeVotingNow, user, showToast, handleGoToVerify]
-  );
-
-  const requestRemoveVote = useCallback(
-    (restaurant: RestaurantParticipant) => {
-      if (votingClosed || Date.now() >= FESTIVAL_END_TIME) {
-        closeVotingNow();
-        return;
-      }
-      setVoteAction({ type: 'remove', restaurant });
-    },
-    [votingClosed, closeVotingNow]
-  );
-
-  const handleVote = useCallback(
-    async (restaurant: RestaurantParticipant) => {
-      if (votingClosed || Date.now() >= FESTIVAL_END_TIME) {
-        closeVotingNow();
-        return;
-      }
-      if (!user || busyAction) return;
-
-      setBusyAction(true);
-      try {
-        const res = await fetch('/api/vote', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            participantId: restaurant.id,
-            sessionToken: user.session_token,
-          }),
-        });
-
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'No se pudo registrar el voto');
-
-        setVotedParticipantId(restaurant.id);
-        setVoteAction(null);
-        await fetchFestivalData();
-        showToast('ok', `¡Voto registrado para ${restaurant.restaurant_name}!`);
-      } catch (err: unknown) {
-        showToast('err', err instanceof Error ? err.message : 'Error al votar');
-      } finally {
-        setBusyAction(false);
-      }
-    },
-    [votingClosed, closeVotingNow, user, busyAction, fetchFestivalData, showToast]
-  );
-
-  const handleRemoveVote = useCallback(async () => {
-    if (votingClosed || Date.now() >= FESTIVAL_END_TIME) {
-      closeVotingNow();
-      return;
-    }
-    if (!user || busyAction) return;
-
-    setBusyAction(true);
-    try {
-      const res = await fetch('/api/vote', {
-        method: 'DELETE',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          sessionToken: user.session_token,
-        }),
-      });
-
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'No se pudo eliminar el voto');
-
-      setVotedParticipantId(null);
-      setVoteAction(null);
-      await fetchFestivalData();
-      showToast(
-        'ok',
-        'Tu voto ha sido eliminado. Ya puedes votar por otro restaurante.'
-      );
-    } catch (err: unknown) {
-      showToast(
-        'err',
-        err instanceof Error ? err.message : 'Error al eliminar el voto'
-      );
-    } finally {
-      setBusyAction(false);
-    }
-  }, [votingClosed, closeVotingNow, user, busyAction, fetchFestivalData, showToast]);
-
-  const handleAddComment = useCallback(
-    async (e: FormEvent) => {
-      e.preventDefault();
-      if (activeRestaurantId === null || busyAction) return;
-
-      if (!user) {
-        showToast(
-          'err',
-          'Verifica tu correo arriba para poder publicar comentarios.'
-        );
-        return;
-      }
-
-      const trimmed = newComment.trim();
-      if (!trimmed) {
-        showToast('err', 'Escribe tu comentario antes de publicar.');
-        return;
-      }
-
-      setBusyAction(true);
-      try {
-        const res = await fetch('/api/comments', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            participantId: activeRestaurantId,
-            sessionToken: user.session_token,
-            content: trimmed,
-          }),
-        });
-
-        const data = await res.json();
-        if (!res.ok) {
-          throw new Error(data.error || 'No se pudo publicar el comentario');
-        }
-
-        setComments((prev) => [data.comment, ...prev]);
-        setNewComment('');
-        showToast('ok', '¡Comentario publicado!');
-      } catch (err: unknown) {
-        showToast('err', err instanceof Error ? err.message : 'Error al comentar');
-      } finally {
-        setBusyAction(false);
-      }
-    },
-    [activeRestaurantId, busyAction, user, newComment, showToast]
-  );
-
-  const handleDeleteComment = useCallback(
-    async (commentId: number) => {
-      if (!user || busyAction) return;
-
-      setBusyAction(true);
-      try {
-        const res = await fetch('/api/comments', {
-          method: 'DELETE',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            commentId,
-            sessionToken: user.session_token,
-          }),
-        });
-
-        const data = await res.json();
-        if (!res.ok) {
-          throw new Error(data.error || 'No se pudo eliminar el comentario');
-        }
-
-        setComments((prev) => prev.filter((c) => c.id !== commentId));
-        setCommentToDelete(null);
-        showToast('ok', 'Comentario eliminado.');
-      } catch (err: unknown) {
-        showToast(
-          'err',
-          err instanceof Error ? err.message : 'Error al eliminar el comentario'
-        );
-      } finally {
-        setBusyAction(false);
-      }
-    },
-    [user, busyAction, showToast]
-  );
+  }, [activeRestaurantId, closeRestaurantDetail]);
 
   const filteredRestaurants = useMemo(() => {
     const q = normalizeText(searchQuery.trim());
@@ -943,7 +445,6 @@ export default function App() {
     [activeRestaurant]
   );
 
-  const normalizedUserEmail = user?.email?.toLowerCase() ?? null;
   const theme = THEME[darkMode ? 'dark' : 'light'];
 
   return (
@@ -1016,23 +517,9 @@ export default function App() {
           />
         </div>
 
-        <span
-          className={`inline-flex items-center gap-1.5 font-bold text-[11px] sm:text-[12px] px-3.5 sm:px-4 py-1.5 rounded-full uppercase tracking-[0.06em] mt-3.5 sm:mt-4 shadow-sm ${votingClosed
-            ? 'bg-red-600 text-white'
-            : 'bg-amarillo-mazorca text-azul-patio'
-            }`}
-        >
-          {votingClosed ? (
-            <>
-              <Lock className="w-3.5 h-3.5 shrink-0" />
-              Votaciones Cerradas
-            </>
-          ) : (
-            <>
-              <Star className="w-3.5 h-3.5 fill-current shrink-0" />
-              Votación Oficial del Público
-            </>
-          )}
+        <span className="inline-flex items-center gap-1.5 font-bold text-[11px] sm:text-[12px] px-3.5 sm:px-4 py-1.5 rounded-full uppercase tracking-[0.06em] mt-3.5 sm:mt-4 shadow-sm bg-red-600 text-white">
+          <Lock className="w-3.5 h-3.5 shrink-0" />
+          Votaciones Cerradas
         </span>
 
         <h1
@@ -1047,20 +534,22 @@ export default function App() {
         <p
           className={`max-w-2xl mt-2.5 sm:mt-3 text-[14.5px] sm:text-[17px] leading-relaxed px-1 ${theme.muted}`}
         >
-          Explora cada propuesta, mira su video oficial en Instagram, comparte tu
-          opinión y apoya a tu favorito.
+          Explora cada propuesta, mira su video oficial en Instagram y revisa las
+          opiniones del público.
         </p>
 
-        {/* CUENTA REGRESIVA / AVISO DE CIERRE */}
-        <CountdownTimer darkMode={darkMode} votingClosed={votingClosed} />
-
-        <AuthBar
-          user={user}
-          darkMode={darkMode}
-          onLoginSuccess={handleLoginSuccess}
-          onLogout={handleLogout}
-          onNotify={showToast}
-        />
+        {/* AVISO DE CIERRE DEFINITIVO */}
+        <div
+          className={`mt-4 sm:mt-5 w-full max-w-md px-5 py-3.5 rounded-2xl border text-center shadow-sm flex items-center justify-center gap-2 ${darkMode
+            ? 'bg-red-500/10 border-red-500/30 text-red-300'
+            : 'bg-red-50 border-red-200 text-red-700'
+            }`}
+        >
+          <Lock className="w-4 h-4 shrink-0" />
+          <p className="text-[13.5px] sm:text-[14.5px] font-bold">
+            Votaciones cerradas (23 dic — 11:59:59 p. m.)
+          </p>
+        </div>
       </header>
 
       {/* BUSCADOR Y ORDENADOR */}
@@ -1194,28 +683,15 @@ export default function App() {
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-            {filteredRestaurants.map((rest, index) => {
-              const isMyChoice = votedParticipantId === rest.id;
-              const alreadyVotedOther =
-                votedParticipantId !== null && !isMyChoice;
-
-              return (
-                <RestaurantCard
-                  key={rest.id}
-                  rest={rest}
-                  index={index}
-                  darkMode={darkMode}
-                  isMyChoice={isMyChoice}
-                  alreadyVotedOther={alreadyVotedOther}
-                  votingClosed={votingClosed}
-                  hasUser={Boolean(user)}
-                  busyAction={busyAction}
-                  onOpenDetail={openRestaurantDetail}
-                  onRequestVote={requestVote}
-                  onRequestRemoveVote={requestRemoveVote}
-                />
-              );
-            })}
+            {filteredRestaurants.map((rest, index) => (
+              <RestaurantCard
+                key={rest.id}
+                rest={rest}
+                index={index}
+                darkMode={darkMode}
+                onOpenDetail={openRestaurantDetail}
+              />
+            ))}
           </div>
         )}
       </main>
@@ -1333,57 +809,21 @@ export default function App() {
                       <span
                         className={`text-[14px] sm:text-[15px] font-bold leading-snug block mt-0.5 ${theme.title}`}
                       >
-                        {votingClosed
-                          ? 'Votaciones cerradas. Resultados disponibles muy pronto'
-                          : 'Resultados disponibles al finalizar el festival gastronómico'}
+                        Votaciones cerradas. Resultados disponibles muy pronto
                       </span>
                     </div>
 
-                    {votedParticipantId === activeRestaurant.id ? (
-                      votingClosed ? (
-                        <span className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-full bg-azul-patio text-white font-bold text-[14px]">
-                          Tu voto
-                          <Check className="w-4 h-4 shrink-0" />
-                        </span>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => requestRemoveVote(activeRestaurant)}
-                          disabled={busyAction}
-                          className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-full border-2 border-red-500 text-red-500 hover:bg-red-500 hover:text-white disabled:opacity-50 font-bold text-[14px] cursor-pointer transition touch-manipulation active:scale-[0.98]"
-                        >
-                          <Trash2 className="w-4 h-4 shrink-0" />
-                          Eliminar mi voto
-                        </button>
-                      )
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => requestVote(activeRestaurant)}
-                        disabled={
-                          votingClosed ||
-                          votedParticipantId !== null ||
-                          busyAction
-                        }
-                        className={`w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-1.5 px-6 py-2.5 rounded-full font-bold text-[14px] transition touch-manipulation active:scale-[0.98] ${votingClosed || votedParticipantId !== null
-                          ? darkMode
-                            ? 'bg-slate-800 text-slate-500 cursor-not-allowed active:scale-100'
-                            : 'bg-slate-100 text-slate-400 cursor-not-allowed active:scale-100'
-                          : 'bg-verde-hoja hover:bg-verde-oscuro disabled:opacity-40 text-white shadow-md shadow-verde-hoja/20 cursor-pointer'
-                          }`}
-                      >
-                        {votingClosed && <Lock className="w-4 h-4 shrink-0" />}
-                        <span>
-                          {votingClosed
-                            ? 'Votaciones cerradas'
-                            : !user
-                              ? 'Verifica tu correo para votar'
-                              : votedParticipantId !== null
-                                ? 'Ya registraste tu voto'
-                                : 'Votar por este restaurante'}
-                        </span>
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      disabled
+                      className={`w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-1.5 px-6 py-2.5 rounded-full font-bold text-[14px] cursor-not-allowed shrink-0 ${darkMode
+                        ? 'bg-slate-800 text-slate-500'
+                        : 'bg-slate-100 text-slate-400'
+                        }`}
+                    >
+                      <Lock className="w-4 h-4 shrink-0" />
+                      <span>Votaciones cerradas</span>
+                    </button>
                   </div>
                 </div>
               </div>
@@ -1508,7 +948,7 @@ export default function App() {
                 </div>
               )}
 
-              {/* COMENTARIOS */}
+              {/* COMENTARIOS (SOLO LECTURA) */}
               <div
                 className={`border-t pt-5 ${darkMode ? 'border-white/10' : 'border-slate-200'
                   }`}
@@ -1529,70 +969,6 @@ export default function App() {
                   </span>
                 </div>
 
-                {user ? (
-                  <form onSubmit={handleAddComment} className="space-y-3 mb-6">
-                    <textarea
-                      rows={3}
-                      placeholder={`Escribe tu opinión como ${user.full_name}...`}
-                      value={newComment}
-                      onChange={(e) => setNewComment(e.target.value)}
-                      className={`w-full p-3.5 sm:p-4 rounded-2xl border-2 focus:outline-none text-base sm:text-[15px] transition resize-y ${theme.input}`}
-                    />
-                    <div className="flex justify-end">
-                      <button
-                        type="submit"
-                        disabled={busyAction}
-                        className="w-full sm:w-auto min-h-[44px] px-6 py-2.5 rounded-full bg-azul-patio hover:opacity-90 disabled:opacity-50 text-white font-bold text-[14px] cursor-pointer transition touch-manipulation active:scale-[0.98]"
-                      >
-                        Publicar comentario
-                      </button>
-                    </div>
-                  </form>
-                ) : (
-                  <div
-                    className={`p-4 rounded-2xl border mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 ${darkMode
-                      ? 'bg-amber-400/10 border-amber-400/25'
-                      : 'bg-amarillo-mazorca/15 border-amarillo-mazorca/50'
-                      }`}
-                  >
-                    <div className="flex items-start gap-3 min-w-0">
-                      <span
-                        className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${darkMode
-                          ? 'bg-amber-400/15 text-amber-300'
-                          : 'bg-amarillo-mazorca/30 text-azul-patio'
-                          }`}
-                      >
-                        <Mail className="w-4 h-4" />
-                      </span>
-                      <div className="min-w-0">
-                        <p
-                          className={`text-[14px] font-bold leading-snug ${darkMode ? 'text-amber-200' : 'text-azul-patio'
-                            }`}
-                        >
-                          Verifica tu correo para comentar
-                        </p>
-                        <p
-                          className={`text-[12.5px] leading-snug mt-0.5 ${darkMode ? 'text-amber-100/75' : 'text-slate-600'
-                            }`}
-                        >
-                          Cierra esta vista y valida tu correo en la parte superior.
-                        </p>
-                      </div>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={handleGoToVerify}
-                      className={`w-full sm:w-auto min-h-[42px] px-4 py-2 rounded-full text-[13px] font-bold transition cursor-pointer shrink-0 touch-manipulation active:scale-[0.98] ${darkMode
-                        ? 'bg-amarillo-mazorca text-azul-patio hover:bg-yellow-300'
-                        : 'bg-azul-patio text-white hover:opacity-90'
-                        }`}
-                    >
-                      Ir a verificar
-                    </button>
-                  </div>
-                )}
-
                 {loadingComments ? (
                   <div className="space-y-2.5 animate-pulse">
                     {[1, 2].map((n) => (
@@ -1612,15 +988,12 @@ export default function App() {
                   >
                     <MessageSquare className="w-6 h-6 opacity-60" />
                     <p className="text-[14px] font-semibold">
-                      Aún no hay comentarios. ¡Sé el primero en opinar!
+                      Aún no hay comentarios para este restaurante.
                     </p>
                   </div>
                 ) : (
                   <div className="space-y-3">
                     {comments.map((c) => {
-                      const isOwner =
-                        normalizedUserEmail !== null &&
-                        c.voter_identifier?.toLowerCase() === normalizedUserEmail;
                       const formattedDate = formatCommentDate(c.created_at);
 
                       return (
@@ -1643,18 +1016,6 @@ export default function App() {
                                 </span>
                               )}
                             </div>
-
-                            {isOwner && (
-                              <button
-                                type="button"
-                                onClick={() => setCommentToDelete(c.id)}
-                                disabled={busyAction}
-                                className="shrink-0 min-h-[36px] inline-flex items-center gap-1 px-2 text-[12px] font-bold text-red-500 hover:text-red-400 hover:underline disabled:opacity-50 cursor-pointer touch-manipulation"
-                              >
-                                <Trash2 className="w-3.5 h-3.5 shrink-0" />
-                                Eliminar
-                              </button>
-                            )}
                           </div>
                           <p
                             className={`text-[14px] sm:text-[14.5px] leading-relaxed break-words ${theme.muted}`}
@@ -1671,51 +1032,6 @@ export default function App() {
           </div>
         </div>
       )}
-
-      {/* MODAL CONFIRMAR ELIMINACIÓN DE COMENTARIO */}
-      <ConfirmModal
-        isOpen={commentToDelete !== null}
-        variant="danger"
-        title="¿Eliminar comentario?"
-        description="Esta acción no se puede deshacer. Tu comentario se borrará de forma permanente."
-        confirmText="Sí, eliminar"
-        loading={busyAction}
-        darkMode={darkMode}
-        onCancel={() => setCommentToDelete(null)}
-        onConfirm={() => {
-          if (commentToDelete !== null) {
-            handleDeleteComment(commentToDelete);
-          }
-        }}
-      />
-
-      {/* MODAL CONFIRMAR VOTO / ELIMINAR VOTO */}
-      <ConfirmModal
-        isOpen={voteAction !== null}
-        variant={voteAction?.type === 'vote' ? 'success' : 'danger'}
-        title={
-          voteAction?.type === 'vote'
-            ? '¿Confirmar tu voto?'
-            : '¿Eliminar tu voto?'
-        }
-        description={
-          voteAction?.type === 'vote'
-            ? `Vas a registrar tu único voto del festival para "${voteAction.restaurant.restaurant_name}". Podrás cambiarlo más adelante si lo necesitas.`
-            : `Se quitará tu voto de "${voteAction?.restaurant.restaurant_name}" y podrás elegir otro restaurante.`
-        }
-        confirmText={voteAction?.type === 'vote' ? 'Sí, votar' : 'Sí, eliminar'}
-        loading={busyAction}
-        darkMode={darkMode}
-        onCancel={() => setVoteAction(null)}
-        onConfirm={() => {
-          if (!voteAction) return;
-          if (voteAction.type === 'vote') {
-            handleVote(voteAction.restaurant);
-          } else {
-            handleRemoveVote();
-          }
-        }}
-      />
 
       {/* FOOTER */}
       <footer
